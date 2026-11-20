@@ -9,15 +9,18 @@ use App\Pagination\PaginatedResult;
 use App\Repository\RecipeRepository;
 use App\Repository\RecipeViewRepository;
 use App\Service\CurrentUserProfileProvider;
+use App\Service\Recipe\DiscordRecipeShareFormatter;
 use App\Service\Recipe\RecipeIngredientMatcher;
 use Doctrine\ORM\EntityManagerInterface;
 use Dompdf\Dompdf;
 use Dompdf\Options;
+use Symfony\Component\Asset\Packages;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\UrlHelper;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\String\Slugger\SluggerInterface;
 
@@ -136,6 +139,9 @@ final class RecipeController extends AbstractController
         CurrentUserProfileProvider $currentUserProfileProvider,
         RecipeViewRepository $recipeViewRepository,
         EntityManagerInterface $entityManager,
+        DiscordRecipeShareFormatter $discordRecipeShareFormatter,
+        Packages $assetPackages,
+        UrlHelper $urlHelper,
     ): Response {
         $profile = $currentUserProfileProvider->getRequiredProfile();
 
@@ -144,9 +150,23 @@ final class RecipeController extends AbstractController
             $entityManager->flush();
         }
 
+        $absolutePhotoUrl = null;
+        if ($recipe->getPhotoFilename() !== null) {
+            $photoPath = $this->getRecipePhotoDirectory().DIRECTORY_SEPARATOR.$recipe->getPhotoFilename();
+            if (is_file($photoPath)) {
+                $absolutePhotoUrl = $urlHelper->getAbsoluteUrl(
+                    $assetPackages->getUrl('uploads/recipes/'.$recipe->getPhotoFilename()),
+                );
+                if (!$this->isPubliclyReachableUrl($absolutePhotoUrl)) {
+                    $absolutePhotoUrl = null;
+                }
+            }
+        }
+
         return $this->render('recipe/show.html.twig', [
             'recipe' => $recipe,
             'isOwner' => $recipe->getProfile() === $profile,
+            'discordShareMessages' => $discordRecipeShareFormatter->format($recipe, $absolutePhotoUrl),
         ]);
     }
 
@@ -239,6 +259,24 @@ final class RecipeController extends AbstractController
     private function getRecipePhotoDirectory(): string
     {
         return (string) $this->getParameter('kernel.project_dir').'/public/uploads/recipes';
+    }
+
+    private function isPubliclyReachableUrl(string $url): bool
+    {
+        $host = parse_url($url, PHP_URL_HOST);
+        if (!is_string($host) || $host === '' || $host === 'localhost' || str_ends_with($host, '.localhost')) {
+            return false;
+        }
+
+        if (filter_var($host, FILTER_VALIDATE_IP) === false) {
+            return !str_ends_with($host, '.local');
+        }
+
+        return filter_var(
+            $host,
+            FILTER_VALIDATE_IP,
+            FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE,
+        ) !== false;
     }
 
     private function parsePublicationDateFilter(string $publicationDate): ?\DateTimeImmutable

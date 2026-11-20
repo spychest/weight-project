@@ -5433,6 +5433,163 @@ html.dark-mode {
     color: #a6e4c2;
 }
 
+.recipe-discord-share-button span:first-child {
+    font-size: 1.05rem;
+}
+
+.discord-share-dialog {
+    width: min(760px, calc(100% - 24px));
+    max-height: calc(100dvh - 32px);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-2xl);
+    background: var(--color-white);
+    color: var(--color-text-primary);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, .3);
+    overflow: hidden;
+}
+
+.discord-share-dialog::backdrop {
+    background: rgba(12, 25, 21, .65);
+    backdrop-filter: blur(3px);
+}
+
+.discord-share-dialog-layout {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    max-height: calc(100dvh - 32px);
+}
+
+.discord-share-dialog-header {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 24px 28px 20px;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.discord-share-dialog-header h2 {
+    margin: 4px 42px 6px 0;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 1.6rem;
+}
+
+.discord-share-dialog-header p {
+    margin: 0;
+    color: var(--color-text-secondary);
+}
+
+.discord-share-dialog-header .shopping-list-dialog-close {
+    position: absolute;
+    top: 16px;
+    right: 18px;
+}
+
+.discord-share-message-list {
+    display: grid;
+    gap: 16px;
+    padding: 22px 28px;
+    overflow-y: auto;
+}
+
+.discord-share-message {
+    display: grid;
+    gap: 10px;
+    padding: 16px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-xl);
+    background: var(--color-bg-lighter);
+    transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.discord-share-message.is-copied {
+    border-color: #247d66;
+    box-shadow: 0 0 0 2px rgba(36, 125, 102, .13);
+}
+
+.discord-share-message-heading {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.discord-share-message-heading span {
+    color: var(--color-text-muted);
+    font-size: .8rem;
+}
+
+.discord-share-message textarea {
+    width: 100%;
+    min-height: 180px;
+    box-sizing: border-box;
+    resize: vertical;
+    padding: 12px;
+    border: 1px solid var(--color-border-input);
+    border-radius: var(--radius-lg);
+    background: var(--color-white);
+    color: var(--color-text-primary);
+    font: .88rem/1.5 monospace;
+}
+
+.discord-share-message .dashboard-button {
+    justify-self: end;
+}
+
+.discord-share-dialog-footer {
+    display: flex;
+    min-height: 42px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 28px;
+    border-top: 1px solid var(--color-border);
+    background: var(--color-bg-light);
+}
+
+.discord-share-status {
+    margin: 0;
+    color: #247d66;
+    font-size: .86rem;
+    font-weight: 700;
+}
+
+.dark-mode .discord-share-dialog,
+.dark-mode .discord-share-message textarea {
+    background: var(--color-white);
+    color: var(--color-text-primary);
+}
+
+@media (max-width: 650px) {
+    .discord-share-dialog {
+        width: calc(100% - 16px);
+        max-height: calc(100dvh - 16px);
+    }
+
+    .discord-share-dialog-layout {
+        max-height: calc(100dvh - 16px);
+    }
+
+    .discord-share-dialog-header,
+    .discord-share-message-list,
+    .discord-share-dialog-footer {
+        padding-right: 16px;
+        padding-left: 16px;
+    }
+
+    .discord-share-message-heading,
+    .discord-share-dialog-footer {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .discord-share-message .dashboard-button,
+    .discord-share-dialog-footer .dashboard-button {
+        width: 100%;
+    }
+}
+
 @media (max-width: 850px) {
     .recipe-detail-grid-redesigned {
         grid-template-columns: 1fr;

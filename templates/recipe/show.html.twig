@@ -2,6 +2,10 @@
 
 {% block title %}{{ recipe.title }}{% endblock %}
 
+{% block javascripts %}
+    <script src="{{ asset('js/recipe-discord-share.js') }}?v=20261120-1" defer></script>
+{% endblock %}
+
 {% block body %}
     <main class="recipe-detail-page recipe-detail-page-redesigned">
         {% for message in app.flashes('success') %}<p class="account-success-message">{{ message }}</p>{% endfor %}
@@ -17,6 +21,10 @@
                     </div>
                     <div class="recipe-page-actions">
                         <button type="button" class="dashboard-button dashboard-button-info" data-shopping-list-dialog-open>Ajouter aux courses</button>
+                        <button type="button" class="dashboard-button dashboard-button-secondary recipe-discord-share-button" data-discord-share-button>
+                            <span aria-hidden="true">💬</span>
+                            <span data-discord-share-label>Copier pour Discord</span>
+                        </button>
                         <a href="{{ path('app_recipe_pdf', {id: recipe.id}) }}" class="dashboard-button dashboard-button-secondary">Télécharger en PDF</a>
                         {% if isOwner %}<a href="{{ path('app_recipe_edit', {id: recipe.id}) }}" class="dashboard-button dashboard-button-primary" data-modal-form>Modifier</a>{% endif %}
                     </div>
@@ -103,6 +111,36 @@
                     <button type="submit" class="dashboard-button dashboard-button-info">Ajouter aux courses</button>
                 </div>
             </form>
+        </dialog>
+        <dialog class="discord-share-dialog" data-discord-share-dialog aria-labelledby="discord-share-dialog-title">
+            <div class="discord-share-dialog-layout">
+                <header class="discord-share-dialog-header">
+                    <div>
+                        <p class="recipe-page-kicker">Partage Discord</p>
+                        <h2 id="discord-share-dialog-title">Copier la recette dans l’ordre</h2>
+                        <p>Cette recette nécessite {{ discordShareMessages|length }} messages. Copie-les successivement dans Discord.</p>
+                    </div>
+                    <button type="button" class="shopping-list-dialog-close" data-discord-share-close aria-label="Fermer">×</button>
+                </header>
+                <div class="discord-share-message-list">
+                    {% for discordMessage in discordShareMessages %}
+                        <section class="discord-share-message" data-discord-share-message>
+                            <div class="discord-share-message-heading">
+                                <strong>Message {{ loop.index }}/{{ loop.length }}</strong>
+                                <span>{{ discordMessage|length }} / 2 000 caractères</span>
+                            </div>
+                            <textarea readonly rows="8" data-discord-share-content>{{ discordMessage }}</textarea>
+                            <button type="button" class="dashboard-button dashboard-button-info" data-discord-copy-message>
+                                Copier le message {{ loop.index }}
+                            </button>
+                        </section>
+                    {% endfor %}
+                </div>
+                <footer class="discord-share-dialog-footer">
+                    <p class="discord-share-status" data-discord-share-status aria-live="polite"></p>
+                    <button type="button" class="dashboard-button dashboard-button-secondary" data-discord-share-close>Fermer</button>
+                </footer>
+            </div>
         </dialog>
     </main>
 {% endblock %}
