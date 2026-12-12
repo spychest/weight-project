@@ -74,5 +74,25 @@
 [data-account-page] [hidden] { display: none !important; }
 [data-achievement-navigation][hidden] { display: none !important; }
 @media (max-width: 470px) {
-    .account-tab { flex-direction: column; font-size: .79rem; }
+    .account-tabs {
+        grid-template-columns: repeat(4, minmax(max-content, 1fr));
+        gap: 2px;
+        padding: 3px;
+    }
+
+    .account-tab {
+        display: grid;
+        grid-template-rows: 1rem 1rem;
+        place-content: center;
+        place-items: center;
+        box-sizing: border-box;
+        min-height: 48px;
+        gap: 2px;
+        padding: 4px 2px;
+        font-size: clamp(.75rem, calc(.5rem + 1.25vw), .875rem);
+        line-height: 1;
+    }
+
+    .account-tab-icon { font-size: 1rem; }
+    .account-tab-label { white-space: nowrap; overflow-wrap: normal; }
 }

@@ -4,6 +4,11 @@
 
 {% block body %}
     <main class="recipe-page discovery-page">
+        <div class="discovery-return">
+            <a class="dashboard-button dashboard-button-secondary" href="{{ path('app_account', {tab: 'preferences'}) }}">
+                <span aria-hidden="true">←</span> Retour à mon compte
+            </a>
+        </div>
         <header class="discovery-panel">
             <div class="discovery-header">
                 <h1>Mes premiers pas</h1>

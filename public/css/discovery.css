@@ -1,3 +1,4 @@
+.discovery-return { margin-bottom: .85rem; }
 .discovery-panel {
     min-width: 0;
     padding: clamp(.85rem, 3vw, 1.35rem);

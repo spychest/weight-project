@@ -3,7 +3,7 @@
 {% block title %}Mon compte{% endblock %}
 
 {% block stylesheets %}
-    <link rel="stylesheet" href="{{ asset('css/account-tabs.css') }}?v=1">
+    <link rel="stylesheet" href="{{ asset('css/account-tabs.css') }}?v=2">
 {% endblock %}
 
 {% block javascripts %}
@@ -29,7 +29,7 @@
             <a id="account-tab-{{ key }}" class="account-tab" data-account-tab="{{ key }}"
                href="{{ path('app_account', key == 'general' ? {} : {tab: key}) }}"
                {% if key == activeTab %}aria-current="page"{% endif %}>
-                <span aria-hidden="true">{{ tab[1] }}</span>{{ tab[0] }}
+                <span class="account-tab-icon" aria-hidden="true">{{ tab[1] }}</span><span class="account-tab-label">{{ tab[0] }}</span>
             </a>
         {% endfor %}
     </nav>
