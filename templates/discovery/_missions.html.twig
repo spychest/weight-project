@@ -1,0 +1,28 @@
+<ul class="discovery-missions">
+    {% for id, mission in missions %}
+        <li class="discovery-mission" data-mission="{{ id }}" data-state="{{ mission.state }}">
+            <div class="discovery-mission-info">
+                <strong>{{ mission.title }}</strong>
+                <span class="discovery-state">
+                    {{ {pending: 'À réaliser', realized: 'Réalisée', ignored: 'Ignorée'}[mission.state] }}
+                </span>
+            </div>
+            {% if mission.state != 'realized' %}
+                <div class="discovery-actions">
+                    <a class="dashboard-button dashboard-button-secondary"
+                       href="{{ path(hasProfile ? mission.route : 'app_profile_new') }}"{% if hasProfile %} data-modal-form{% endif %}
+                       aria-label="{{ mission.title }}{{ hasProfile ? '' : ' · Créer mon profil' }}">{{ hasProfile ? 'Ouvrir' : 'Créer mon profil' }}</a>
+                    {% if mission.state == 'pending' or origin == 'guide' %}
+                        {% set action = mission.state == 'ignored' ? 'reactivate' : 'ignore' %}
+                        <form action="{{ path('app_discovery_mission', {mission: id, action: action}) }}" method="post">
+                            <input type="hidden" name="_token" value="{{ csrf_token('discovery-' ~ action ~ '-' ~ id) }}">
+                            <input type="hidden" name="origin" value="{{ origin }}">
+                            {% set label = action == 'ignore' ? 'Ignorer' : 'Réactiver' %}
+                            <button class="dashboard-button dashboard-button-secondary" type="submit" aria-label="{{ label }} · {{ mission.title }}">{{ label }}</button>
+                        </form>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </li>
+    {% endfor %}
+</ul>

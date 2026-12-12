@@ -62,6 +62,19 @@
         {{ form_end(themePreferenceForm) }}
     </section>
 
+    <section id="discovery-settings" class="account-settings-card">
+        <div class="account-settings-introduction">
+            <h2>Mes premiers pas</h2>
+            <p>{{ discoveryVisibility.finishedAt ? 'Ton parcours est terminé.' : (discoveryVisibility.hidden ? 'Le guide est masqué sur ton tableau de bord.' : 'Retrouve les missions de découverte de Weight Project.') }}</p>
+        </div>
+        <div class="discovery-actions">
+            <a class="dashboard-button dashboard-button-secondary" href="{{ path('app_discovery') }}">Voir mon parcours</a>
+            {% if discoveryVisibility.hidden and not discoveryVisibility.finishedAt %}
+                {% include 'discovery/_visibility.html.twig' with {visibility: 'show', origin: 'account'} only %}
+            {% endif %}
+        </div>
+    </section>
+
     <section id="achievement-settings" class="account-settings-card">
         <div class="account-settings-introduction">
             <h2>Mes succès</h2>

@@ -19,6 +19,8 @@ use Doctrine\ORM\EntityManagerInterface;
 use App\Service\Achievement\AchievementBackup;
 use App\Service\Achievement\AchievementBackfill;
 use App\Service\Achievement\AchievementService;
+use App\Service\Discovery\DiscoveryBackup;
+use App\Service\Discovery\DiscoveryGuide;
 
 final class ProfileDataBackupService
 {
@@ -29,6 +31,8 @@ final class ProfileDataBackupService
         private readonly AchievementBackup $achievementBackup,
         private readonly AchievementBackfill $achievementBackfill,
         private readonly AchievementService $achievementService,
+        private readonly DiscoveryBackup $discoveryBackup,
+        private readonly DiscoveryGuide $discoveryGuide,
     ) {
     }
 
@@ -39,6 +43,7 @@ final class ProfileDataBackupService
             'format' => 'weight-project-profile-backup',
             'version' => self::FORMAT_VERSION,
             'achievements' => $profile->getUser() !== null ? $this->achievementBackup->export($profile->getUser()) : null,
+            'discoveryGuide' => $profile->getUser() !== null ? $this->discoveryBackup->export($profile->getUser()) : null,
             'exportedAt' => (new \DateTimeImmutable())->format(DATE_ATOM),
             'profile' => [
                 'displayName' => $profile->getDisplayName(),
@@ -70,6 +75,7 @@ final class ProfileDataBackupService
 
         $profileData = $data['profile'];
         $achievementSnapshot = $this->achievementBackup->validate($data['achievements'] ?? null, $profile->getUser()?->getId());
+        $guideSnapshot = $this->discoveryBackup->validate($data['discoveryGuide'] ?? null, $profile->getUser()?->getId());
         $displayName = isset($profileData['displayName'])
             ? $this->requiredString($profileData, 'displayName')
             : $profile->getDisplayName();
@@ -91,10 +97,11 @@ final class ProfileDataBackupService
         foreach ($data['drinkEntries'] as $row) { $row = $this->row($row); $drinkType = DrinkType::tryFrom($this->requiredString($row, 'drinkType')); if ($drinkType === null) { throw new \InvalidArgumentException('Un type de boisson est invalide.'); } $entity = (new DrinkEntry())->setProfile($profile)->setDate($this->date($row['date'] ?? null, 'date'))->setDrinkType($drinkType)->setQuantity($this->requiredInt($row, 'quantity'))->setDescription($this->nullableString($row['description'] ?? null, 'description'))->setNote($this->nullableString($row['note'] ?? null, 'note')); if (($createdAt = $this->nullableDate($row['createdAt'] ?? null, 'createdAt')) !== null) { $entity->setCreatedAt($createdAt); } $entities[] = $entity; }
         foreach ($data['sleepEntries'] as $row) { $row = $this->row($row); $entity = (new SleepEntry())->setProfile($profile)->setDate($this->date($row['date'] ?? null, 'date'))->setBedTime($this->date($row['bedTime'] ?? null, 'bedTime'))->setWakeUpTime($this->date($row['wakeUpTime'] ?? null, 'wakeUpTime'))->setQuality($this->requiredInt($row, 'quality'))->setNote($this->nullableString($row['note'] ?? null, 'note')); if (($createdAt = $this->nullableDate($row['createdAt'] ?? null, 'createdAt')) !== null) { $entity->setCreatedAt($createdAt); } $entities[] = $entity; }
 
-        $this->entityManager->wrapInTransaction(function () use ($profile, $displayName, $height, $birthDate, $biologicalGender, $startingWeight, $targetWeight, $entities, $achievementSnapshot): void {
+        $this->entityManager->wrapInTransaction(function () use ($profile, $displayName, $height, $birthDate, $biologicalGender, $startingWeight, $targetWeight, $entities, $achievementSnapshot, $guideSnapshot): void {
             $user = $profile->getUser();
             if ($user?->getId() !== null) {
                 $this->achievementService->lockAccount($user->getId());
+                $this->discoveryGuide->view($user);
                 $this->achievementBackfill->initialize($user);
             }
             foreach ([$profile->getWeightEntries(), $profile->getDailyCheckins(), $profile->getFoodEvents(), $profile->getFavoriteMeals(), $profile->getActivities(), $profile->getVictories(), $profile->getMilestones(), $profile->getMotivationPoints(), $profile->getDrinkEntries(), $profile->getSleepEntries()] as $existingCollection) { foreach ($existingCollection->toArray() as $existingEntity) { $this->entityManager->remove($existingEntity); } }
@@ -107,6 +114,10 @@ final class ProfileDataBackupService
             }
             if ($user?->getId() !== null) {
                 $this->achievementBackfill->initialize($user, restoringBackup: true);
+                $this->discoveryGuide->refreshRestoredEvidence($user);
+                if ($guideSnapshot !== null) {
+                    $this->discoveryGuide->restore($user, $guideSnapshot);
+                }
             }
         });
         return count($entities);

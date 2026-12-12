@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\User;
 use App\Service\Achievement\AchievementService;
 use App\Service\Achievement\AchievementBackup;
+use App\Service\Discovery\DiscoveryGuide;
 use App\Form\ChangeEmailType;
 use App\Form\ChangePasswordType;
 use App\Form\DeleteAccountType;
@@ -30,7 +31,7 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 final class AccountController extends AbstractController
 {
     #[Route('/account', name: 'app_account')]
-    public function index(Request $request, UserPasswordHasherInterface $passwordHasher, UserRepository $userRepository, EntityManagerInterface $entityManager, TokenStorageInterface $tokenStorage, CurrentUserProfileProvider $currentUserProfileProvider, ProfileDataBackupService $profileDataBackupService, WebPushNotificationSender $webPushNotificationSender, AchievementService $achievementService): Response
+    public function index(Request $request, UserPasswordHasherInterface $passwordHasher, UserRepository $userRepository, EntityManagerInterface $entityManager, TokenStorageInterface $tokenStorage, CurrentUserProfileProvider $currentUserProfileProvider, ProfileDataBackupService $profileDataBackupService, WebPushNotificationSender $webPushNotificationSender, AchievementService $achievementService, DiscoveryGuide $discoveryGuide): Response
     {
         $authenticatedUser = $this->getUser();
 
@@ -160,6 +161,7 @@ final class AccountController extends AbstractController
 
         return $this->render('account/index.html.twig', [
             'account' => $authenticatedUser,
+            'discoveryVisibility' => $discoveryGuide->visibility($authenticatedUser),
             'googleIdentityIsLinked' => $googleIdentityIsLinked,
             'changeEmailForm' => $changeEmailForm,
             'changePasswordForm' => $changePasswordForm,

@@ -39,14 +39,14 @@ final class AchievementPageTest extends WebTestCase
         try {
             $client->request('GET', '/mes-succes');
             self::assertResponseIsSuccessful();
-            self::assertSelectorTextContains('#achievement-total', '1/51');
-            self::assertSelectorCount(51, '.achievement-card');
-            self::assertSelectorCount(50, '.achievement-card-locked');
+            self::assertSelectorTextContains('#achievement-total', '1/52');
+            self::assertSelectorCount(52, '.achievement-card');
+            self::assertSelectorCount(51, '.achievement-card-locked');
             $client->request('GET', '/mes-succes?etat=unlocked');
             self::assertSelectorCount(1, '.achievement-card');
             self::assertSelectorTextContains('.achievement-card h3', 'On commence déjà ?');
             $client->request('GET', '/mes-succes?etat=locked');
-            self::assertSelectorCount(50, '.achievement-card');
+            self::assertSelectorCount(51, '.achievement-card');
             self::assertSelectorTextNotContains('.achievements-page', "Discor'Dishes");
             $client->request('POST', '/account/achievements/event', ['event' => 'goal-reached']);
             self::assertResponseStatusCodeSame(404);

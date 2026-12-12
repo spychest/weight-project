@@ -1,0 +1,5 @@
+<p>Tu as terminé ton parcours de découverte de Weight Project. Tu peux désormais utiliser l’application à ton rythme !</p>
+<form action="{{ path('app_discovery_finish') }}" method="post">
+    <input type="hidden" name="_token" value="{{ csrf_token('discovery-finish') }}">
+    <button class="dashboard-button dashboard-button-primary" type="submit">Terminer le guide</button>
+</form>

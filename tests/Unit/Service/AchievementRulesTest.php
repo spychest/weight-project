@@ -15,15 +15,15 @@ final class AchievementRulesTest extends TestCase
     {
         $root = dirname(__DIR__, 3);
         $definitions = (new AchievementCatalog($root))->all();
-        self::assertCount(51, $definitions);
+        self::assertCount(52, $definitions);
         self::assertSame([
             'Journal personnel' => 24, 'Régularité' => 4, 'Recettes' => 5, 'Objectifs et motivations' => 3,
-            'Compte et profil' => 4, 'Alimentation et courses' => 4, 'Rapports et données' => 4, 'Interface' => 3,
+            'Compte et profil' => 4, 'Alimentation et courses' => 4, 'Rapports et données' => 4, 'Interface' => 4,
         ], array_count_values(array_column($definitions, 'category')));
-        self::assertSame(['avatar', 'nickname', 'discord', 'dark-mode', 'reminders', 'pwa'], array_keys(
+        self::assertSame(['avatar', 'nickname', 'discord', 'dark-mode', 'reminders', 'pwa', 'discovery-completed'], array_keys(
             array_filter($definitions, static fn (array $definition): bool => $definition['hidden'] ?? false),
         ));
-        self::assertCount(51, array_unique(array_column($definitions, 'illustration')));
+        self::assertCount(52, array_unique(array_column($definitions, 'illustration')));
         $hashes = [];
         foreach (array_column($definitions, 'illustration') as $illustration) {
             $svg = simplexml_load_file($root.'/public/'.$illustration);
@@ -31,7 +31,7 @@ final class AchievementRulesTest extends TestCase
             self::assertSame('0 0 64 64', (string) $svg['viewBox']);
             $hashes[] = hash_file('sha256', $root.'/public/'.$illustration);
         }
-        self::assertCount(51, array_unique($hashes));
+        self::assertCount(52, array_unique($hashes));
         self::assertFileExists($root.'/public/images/achievements/hidden.svg');
     }
 

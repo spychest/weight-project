@@ -27,7 +27,8 @@ L’application aide à observer ses tendances et à mesurer sa progression dans
 - Interface responsive avec navigation adaptée aux appareils mobiles.
 - Application web installable sur téléphone et ordinateur (PWA), avec écran hors connexion respectueux des données personnelles.
 - Rappels Web Push facultatifs, désactivés par défaut et configurables par fréquence.
-- 51 succès personnels, avec progression, notifications intégrées et réglages de visibilité.
+- 52 succès personnels, avec progression, notifications intégrées et réglages de visibilité.
+- Guide facultatif « Mes premiers pas », avec 11 missions et quatre étapes.
 - Suite de tests automatisés avec génération d’un rapport HTML.
 
 ## Déploiement
@@ -90,6 +91,14 @@ La section des succès d’une sauvegarde est signée pour le compte et l’inst
 Pour ajouter un succès, renseigner un identifiant stable, sa condition, son seuil, ses libellés, sa catégorie et son ordre dans `resources/achievements/catalog.json`. Réutiliser une condition existante ou la relier à une action dans le moteur. Pour remplacer un badge, déposer l’illustration locale et ajuster son champ `illustration` dans le catalogue. Le rendu accepte aussi un WebP.
 
 Les tests d’intégration du lot utilisent une base dédiée avec `APP_ENV=test` et `TEST_TOKEN=_achievements_v1`. Créer cette base avec les droits du compte de test et exécuter les migrations avant de lancer PHPUnit avec ce même jeton.
+
+### Guide « Mes premiers pas »
+
+La migration du guide est appliquée par le déploiement habituel. Le premier affichage reprend automatiquement les succès et les données de suivi existants, sans commande supplémentaire. Les missions ignorées comptent dans l’avancement. La récompense est débloquée après confirmation de fin. Le guide est réglable depuis « Mon compte », indépendamment des succès.
+
+La section JSON `discoveryGuide` est signée pour le compte et l’instance d’origine. Pour transférer les autres données vers un autre compte, retirer les champs facultatifs `achievements` et `discoveryGuide`.
+
+Pour ajouter une mission, définir son identifiant stable, son étape et sa route dans `DiscoveryCatalog`. Renseigner un succès existant comme preuve ou brancher un déclencheur métier persistant si l’action est nouvelle. Conserver les identifiants déjà utilisés dans les sauvegardes.
 
 ## Fonctionnalités envisagées
 

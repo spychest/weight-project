@@ -57,6 +57,10 @@
 
         {% include 'dashboard/_profile_card.html.twig' %}
 
+        {% if discoveryGuide|default(null) is not null %}
+            {% include 'discovery/_dashboard.html.twig' with {guide: discoveryGuide} only %}
+        {% endif %}
+
         {% if app.user and app.user.achievementMode != 'hidden' %}
             {% include 'achievement/_recent.html.twig' with {recentAchievements: recentAchievements|default([])} only %}
         {% endif %}

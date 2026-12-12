@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mes premiers pas{% endblock %}
+
+{% block body %}
+    <main class="recipe-page discovery-page">
+        <header class="discovery-panel">
+            <div class="discovery-header">
+                <h1>Mes premiers pas</h1>
+                {% if not guide.finishedAt %}
+                    {% include 'discovery/_visibility.html.twig' with {visibility: guide.hidden ? 'show' : 'hide', origin: 'guide'} only %}
+                {% endif %}
+            </div>
+            <p id="discovery-progress-label">{{ guide.treated }}/{{ guide.total }} missions traitées · {{ guide.realized }} réalisées · {{ guide.ignored }} ignorées</p>
+            <progress class="discovery-progress" value="{{ guide.treated }}" max="{{ guide.total }}" aria-labelledby="discovery-progress-label"></progress>
+            {% if not hasProfile %}
+                <p>Crée ton profil pour accéder aux formulaires de suivi.</p>
+            {% endif %}
+            {% if guide.finishedAt %}
+                <p>Parcours terminé le {{ guide.finishedAt|date('d/m/Y') }}.</p>
+            {% elseif guide.current is null %}
+                {% include 'discovery/_finish.html.twig' %}
+            {% endif %}
+        </header>
+        {% for number, stage in guide.stages %}
+            <section class="discovery-panel discovery-stage" aria-labelledby="discovery-stage-{{ number }}">
+                <div class="discovery-header">
+                    <h2 id="discovery-stage-{{ number }}">Étape {{ number }} · {{ stage.title }}</h2>
+                    <span>{{ not stage.accessible ? 'Verrouillée' : (stage.complete ? 'Terminée' : 'Accessible') }}</span>
+                </div>
+                {% if stage.accessible %}
+                    {% include 'discovery/_missions.html.twig' with {missions: stage.missions, origin: 'guide', hasProfile: hasProfile} only %}
+                {% endif %}
+            </section>
+        {% endfor %}
+    </main>
+{% endblock %}

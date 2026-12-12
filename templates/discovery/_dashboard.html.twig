@@ -1,0 +1,18 @@
+<section class="dashboard-section discovery-panel" aria-labelledby="discovery-dashboard-title">
+    <div class="discovery-header">
+        <h2 id="discovery-dashboard-title"><span aria-hidden="true">🧭</span> Mes premiers pas</h2>
+        <span>{{ guide.completedStages }}/4 étapes terminées</span>
+    </div>
+    <progress class="discovery-progress" value="{{ guide.completedStages }}" max="4" aria-label="Étapes terminées"></progress>
+    {% if guide.current is not null %}
+        {% set stage = guide.stages[guide.current] %}
+        <h3>Étape {{ guide.current }}/4 · {{ stage.title }}</h3>
+        {% include 'discovery/_missions.html.twig' with {missions: stage.missions, origin: 'dashboard', hasProfile: true} only %}
+    {% else %}
+        {% include 'discovery/_finish.html.twig' %}
+    {% endif %}
+    <div class="discovery-actions discovery-footer">
+        <a class="dashboard-button dashboard-button-secondary" href="{{ path('app_discovery') }}">Voir mon parcours</a>
+        {% include 'discovery/_visibility.html.twig' with {visibility: 'hide', origin: 'dashboard'} only %}
+    </div>
+</section>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Achievement;
 
 use App\Entity\User;
+use App\Service\Discovery\DiscoveryCatalog;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -86,6 +87,10 @@ final class AchievementBackup
             $this->achievements->keepProgress($userId, $condition, $count);
         }
         foreach ($snapshot['unlocks'] as $id => $date) {
+            if ($id === DiscoveryCatalog::FINAL_ACHIEVEMENT) {
+                // The signed guide snapshot is authoritative for explicit completion.
+                continue;
+            }
             $this->achievements->insertUnlock($userId, $id, $date);
         }
     }

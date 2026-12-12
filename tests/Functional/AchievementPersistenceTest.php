@@ -110,7 +110,7 @@ final class AchievementPersistenceTest extends KernelTestCase
             self::assertArrayNotHasKey('weights-7', $unlocks);
             self::assertSame(0, $view->page($other, '')['unlocked']);
             $locked = array_merge(...array_values($view->page($user, 'locked')['categories']));
-            self::assertCount(6, array_filter($locked, static fn (array $achievement): bool => $achievement['title'] === 'Succès caché'));
+            self::assertCount(7, array_filter($locked, static fn (array $achievement): bool => $achievement['title'] === 'Succès caché'));
             self::assertNotContains("Discor'Dishes", array_column($locked, 'title'));
             self::assertCount(5, array_merge(...array_values($view->page($user, 'unlocked')['categories'])));
             self::assertCount(5, $view->consumeToasts($user));

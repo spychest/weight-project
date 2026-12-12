@@ -1,0 +1,5 @@
+<form action="{{ path('app_discovery_visibility', {visibility: visibility}) }}" method="post">
+    <input type="hidden" name="_token" value="{{ csrf_token('discovery-' ~ visibility) }}">
+    <input type="hidden" name="origin" value="{{ origin }}">
+    <button class="dashboard-button dashboard-button-secondary" type="submit">{{ visibility == 'hide' ? 'Masquer le guide' : 'Réafficher le guide' }}</button>
+</form>

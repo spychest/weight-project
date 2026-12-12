@@ -71,11 +71,15 @@ final class ProfileDataBackupServiceTest extends TestCase
         $history = new AchievementHistory($connection);
         $achievements = new AchievementService($connection, $entityManager, $catalog, $history);
 
+        $guide = new \App\Service\Discovery\DiscoveryGuide($connection, $entityManager, $achievements);
+
         return new ProfileDataBackupService(
             $entityManager,
             new AchievementBackup($connection, $achievements, $catalog, 'test-secret'),
             new AchievementBackfill($connection, $achievements, $catalog, $history),
             $achievements,
+            new \App\Service\Discovery\DiscoveryBackup($guide, 'test-secret'),
+            $guide,
         );
     }
 }

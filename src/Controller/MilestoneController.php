@@ -7,6 +7,7 @@ use App\Form\MilestoneType;
 use App\Pagination\PaginatedResult;
 use App\Repository\MilestoneRepository;
 use App\Service\CurrentUserProfileProvider;
+use App\Service\Discovery\DiscoveryGuide;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -21,6 +22,7 @@ final class MilestoneController extends AbstractController
         Request $request,
         EntityManagerInterface $entityManager,
         CurrentUserProfileProvider $currentUserProfileProvider,
+        DiscoveryGuide $discoveryGuide,
         ?Milestone $milestone = null,
     ): Response {
         $profile = $currentUserProfileProvider->getProfile();
@@ -45,7 +47,12 @@ final class MilestoneController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             $entityManager->persist($milestone);
-            $entityManager->flush();
+            $user = $profile->getUser();
+            if (!$isEditMode && $user !== null) {
+                $discoveryGuide->saveNewMilestone($user);
+            } else {
+                $entityManager->flush();
+            }
 
             return $this->redirectToRoute($isEditMode ? 'app_milestone_show' : 'app_dashboard', $isEditMode ? ['id' => $milestone->getId()] : []);
         }
