@@ -44,31 +44,37 @@ final class AccountController extends AbstractController
         );
 
         $accountHasPassword = $authenticatedUser->getPassword() !== null;
+        $activeTab = $request->query->getString('tab');
+        if (!in_array($activeTab, ['general', 'preferences', 'security', 'data'], true)) {
+            $activeTab = 'general';
+        }
+        $preferencesUrl = $this->generateUrl('app_account', ['tab' => 'preferences']);
+        $expectsJson = $request->getPreferredFormat() === 'json';
         $changeEmailForm = $this->createForm(ChangeEmailType::class, null, [
             'password_confirmation_required' => $accountHasPassword,
-            'action' => $this->generateUrl('app_account').'#email-settings',
+            'action' => $this->generateUrl('app_account', ['tab' => 'security']).'#email-settings',
         ]);
         $changePasswordForm = $this->createForm(ChangePasswordType::class, null, [
             'current_password_required' => $accountHasPassword,
-            'action' => $this->generateUrl('app_account').'#password-settings',
+            'action' => $this->generateUrl('app_account', ['tab' => 'security']).'#password-settings',
         ]);
         $deleteAccountForm = $this->createForm(DeleteAccountType::class, null, [
             'password_confirmation_required' => $accountHasPassword,
             'action' => $this->generateUrl('app_account').'#danger-zone',
         ]);
         $importProfileDataForm = $this->createForm(ImportProfileDataType::class, null, [
-            'action' => $this->generateUrl('app_account').'#profile-data',
+            'action' => $this->generateUrl('app_account', ['tab' => 'data']).'#profile-data',
         ]);
         $themePreferenceForm = $this->createForm(ThemePreferenceType::class, [
             'darkModeEnabled' => $authenticatedUser->isDarkModeEnabled(),
         ], [
-            'action' => $this->generateUrl('app_account').'#appearance-settings',
+            'action' => $preferencesUrl.'#appearance-settings',
         ]);
         $notificationPreferenceForm = $this->createForm(NotificationPreferenceType::class, [
             'notificationsEnabled' => $authenticatedUser->isNotificationsEnabled(),
             'notificationFrequency' => $authenticatedUser->getNotificationFrequency(),
         ], [
-            'action' => $this->generateUrl('app_account').'#notification-settings',
+            'action' => $preferencesUrl.'#notification-settings',
         ]);
 
         $changeEmailForm->handleRequest($request);
@@ -77,6 +83,13 @@ final class AccountController extends AbstractController
         $importProfileDataForm->handleRequest($request);
         $themePreferenceForm->handleRequest($request);
         $notificationPreferenceForm->handleRequest($request);
+
+        if ($notificationPreferenceForm->isSubmitted() && $notificationPreferenceForm->isValid()
+            && ($notificationPreferenceForm->getData()['notificationsEnabled'] ?? false)
+            && !$authenticatedUser->isNotificationsEnabled()
+            && (!$webPushNotificationSender->isConfigured() || $authenticatedUser->getPushSubscriptions()->isEmpty())) {
+            $notificationPreferenceForm->addError(new FormError('Autorise les notifications sur cet appareil avant d’activer les rappels.'));
+        }
 
         if ($notificationPreferenceForm->isSubmitted() && $notificationPreferenceForm->isValid()) {
             $notificationPreferenceData = $notificationPreferenceForm->getData();
@@ -90,19 +103,44 @@ final class AccountController extends AbstractController
             }
             $achievementService->save($authenticatedUser, $authenticatedUser->isNotificationsEnabled()
                 && !$authenticatedUser->getPushSubscriptions()->isEmpty() ? ['reminders'] : []);
-            $this->addFlash('success', $authenticatedUser->isNotificationsEnabled()
-                ? 'Tes rappels ont été activés avec la fréquence choisie.'
-                : 'Tes rappels ont été désactivés.');
+            $message = $authenticatedUser->isNotificationsEnabled()
+                ? 'Tes préférences de rappel ont été enregistrées.'
+                : 'Tes rappels ont été désactivés.';
+            if ($expectsJson) {
+                return $this->json([
+                    'message' => $message,
+                    'notificationsEnabled' => $authenticatedUser->isNotificationsEnabled(),
+                    'notificationFrequency' => $authenticatedUser->getNotificationFrequency(),
+                ]);
+            }
+            $this->addFlash('success', $message);
 
-            return $this->redirect($this->generateUrl('app_account').'#notification-settings');
+            return $this->redirect($preferencesUrl.'#notification-settings');
         }
 
         if ($themePreferenceForm->isSubmitted() && $themePreferenceForm->isValid()) {
             $themePreferenceData = $themePreferenceForm->getData();
             $authenticatedUser->setDarkModeEnabled((bool) ($themePreferenceData['darkModeEnabled'] ?? false));
             $achievementService->save($authenticatedUser, $authenticatedUser->isDarkModeEnabled() ? ['dark-mode'] : []);
+            if ($expectsJson) {
+                return $this->json([
+                    'message' => 'Ton apparence a été mise à jour.',
+                    'darkModeEnabled' => $authenticatedUser->isDarkModeEnabled(),
+                ]);
+            }
             $this->addFlash('success', 'Ton apparence a été mise à jour.');
-            return $this->redirectToRoute('app_account');
+            return $this->redirect($preferencesUrl.'#appearance-settings');
+        }
+
+        foreach ([$themePreferenceForm, $notificationPreferenceForm] as $preferenceForm) {
+            if ($preferenceForm->isSubmitted() && $expectsJson) {
+                $errors = [];
+                foreach ($preferenceForm->getErrors(true) as $error) {
+                    $errors[] = $error->getMessage();
+                }
+
+                return $this->json(['message' => implode(' ', $errors)], Response::HTTP_UNPROCESSABLE_ENTITY);
+            }
         }
 
         if ($changeEmailForm->isSubmitted() && $changeEmailForm->isValid()) {
@@ -116,7 +154,7 @@ final class AccountController extends AbstractController
                 $authenticatedUser->setEmail($newEmail);
                 $entityManager->flush();
                 $this->addFlash('success', 'Ton adresse e-mail a été mise à jour.');
-                return $this->redirectToRoute('app_account');
+                return $this->redirectToRoute('app_account', ['tab' => 'security']);
             }
         }
 
@@ -129,7 +167,7 @@ final class AccountController extends AbstractController
                 $authenticatedUser->setPassword($passwordHasher->hashPassword($authenticatedUser, $newPassword));
                 $entityManager->flush();
                 $this->addFlash('success', 'Ton mot de passe a été mis à jour.');
-                return $this->redirectToRoute('app_account');
+                return $this->redirectToRoute('app_account', ['tab' => 'security']);
             }
         }
 
@@ -152,14 +190,25 @@ final class AccountController extends AbstractController
                 try {
                     $importedEntryCount = $profileDataBackupService->importProfile($currentUserProfileProvider->getRequiredProfile(), $uploadedBackupFile->getContent());
                     $this->addFlash('success', sprintf('Sauvegarde importée : %d entrée(s) restaurée(s).', $importedEntryCount));
-                    return $this->redirectToRoute('app_account');
+                    return $this->redirectToRoute('app_account', ['tab' => 'data']);
                 } catch (\InvalidArgumentException $exception) {
                     $importProfileDataForm->get('backupFile')->addError(new FormError($exception->getMessage()));
                 }
             }
         }
 
+        $activeTab = match (true) {
+            $deleteAccountForm->isSubmitted(), $request->query->getBoolean('delete') => 'general',
+            $changeEmailForm->isSubmitted(), $changePasswordForm->isSubmitted() => 'security',
+            $importProfileDataForm->isSubmitted() => 'data',
+            $themePreferenceForm->isSubmitted(), $notificationPreferenceForm->isSubmitted() => 'preferences',
+            default => $activeTab,
+        };
+
         return $this->render('account/index.html.twig', [
+            'activeTab' => $activeTab,
+            'openDeleteDialog' => $deleteAccountForm->isSubmitted() || $request->query->getBoolean('delete'),
+            'accountHasPassword' => $accountHasPassword,
             'account' => $authenticatedUser,
             'discoveryVisibility' => $discoveryGuide->visibility($authenticatedUser),
             'googleIdentityIsLinked' => $googleIdentityIsLinked,
@@ -202,8 +251,11 @@ final class AccountController extends AbstractController
             throw new \Symfony\Component\HttpKernel\Exception\BadRequestHttpException('Mode des succès invalide.');
         }
         $achievements->changeMode($user, $mode);
+        if ($request->getPreferredFormat() === 'json') {
+            return $this->json(['message' => 'Ta préférence de succès a été enregistrée.', 'mode' => $mode]);
+        }
         $this->addFlash('success', 'Ta préférence de succès a été enregistrée.');
 
-        return $this->redirect($this->generateUrl('app_account').'#achievement-settings');
+        return $this->redirect($this->generateUrl('app_account', ['tab' => 'preferences']).'#achievement-settings');
     }
 }

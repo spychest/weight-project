@@ -49,6 +49,10 @@ final class DiscoveryController extends AbstractController
             default => 'app_discovery',
         };
 
+        if ($route === 'app_account') {
+            return $this->redirect($this->generateUrl('app_account', ['tab' => 'preferences']).'#discovery-settings');
+        }
+
         return $this->redirectToRoute($route);
     }
 

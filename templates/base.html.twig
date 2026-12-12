@@ -12,14 +12,14 @@
         {% if app.user %}
             <link rel="stylesheet" href="{{ asset('css/achievements.css') }}?v=20261212-1">
             <link rel="stylesheet" href="{{ asset('css/discovery.css') }}?v=20261212-1">
-            <script src="{{ asset('js/achievements.js') }}?v=20261212-1" defer></script>
-            <script src="{{ asset('js/modal-forms.js') }}?v=20261212-1" defer></script>
+            <script src="{{ asset('js/modal-forms.js') }}?v=account-1" defer></script>
             <script src="{{ asset('js/recipe-form.js') }}?v=20260925-1" defer></script>
             <script src="{{ asset('js/recipe-tabs.js') }}?v=20260926-3" defer></script>
             <script src="{{ asset('js/favorite-meals.js') }}?v=20260922-1" defer></script>
             <script src="{{ asset('js/shopping-list.js') }}?v=20260924-1" defer></script>
             <script src="{{ asset('js/profile-avatar-preview.js') }}?v=20260924-1" defer></script>
-            <script src="{{ asset('js/push-notifications.js') }}?v=20260926-2" defer></script>
+            <script src="{{ asset('js/push-notifications.js') }}?v=account-1" defer></script>
+            <script src="{{ asset('js/achievements.js') }}?v=account-1" defer></script>
         {% endif %}
         {% block stylesheets %}
         {% endblock %}
@@ -50,7 +50,7 @@
                         {% if activeShoppingList.remaining > 0 %}<span class="navigation-badge">{{ activeShoppingList.remaining }}</span>{% endif %}
                     </a>
                 {% endif %}
-                {% if app.user.achievementMode != 'hidden' %}<a class="navigation-link" href="{{ path('app_achievements') }}">Mes succès</a>{% endif %}
+                {% if app.user.achievementMode != 'hidden' or app.request.attributes.get('_route') == 'app_account' %}<a class="navigation-link" href="{{ path('app_achievements') }}" data-achievement-navigation {% if app.user.achievementMode == 'hidden' %}hidden{% endif %}>Mes succès</a>{% endif %}
                 <a class="navigation-link" href="{{ path('app_account') }}">Mon compte</a>
                 {% if is_granted('ROLE_ADMIN') %}<a class="navigation-link navigation-link-admin" href="{{ path('app_admin_index') }}">Administration</a>{% endif %}
                 <span class="authenticated-user-identity">
@@ -77,7 +77,7 @@
                     {% if activeShoppingList %}
                         <a href="{{ path('app_shopping_list_show') }}">Liste de courses{% if activeShoppingList.remaining > 0 %} <span class="navigation-badge">{{ activeShoppingList.remaining }}</span>{% endif %}</a>
                     {% endif %}
-                    {% if app.user.achievementMode != 'hidden' %}<a href="{{ path('app_achievements') }}">Mes succès</a>{% endif %}
+                    {% if app.user.achievementMode != 'hidden' or app.request.attributes.get('_route') == 'app_account' %}<a href="{{ path('app_achievements') }}" data-achievement-navigation {% if app.user.achievementMode == 'hidden' %}hidden{% endif %}>Mes succès</a>{% endif %}
                     <a href="{{ path('app_account') }}">Mon compte</a>
                     {% if is_granted('ROLE_ADMIN') %}<a href="{{ path('app_admin_index') }}">Administration</a>{% endif %}
                     <span class="mobile-navigation-identity">
@@ -104,6 +104,9 @@
                  data-pwa-token="{{ csrf_token('achievement-pwa') }}"
                  {% if app.user.achievementMode == 'enabled' %}
                      data-toast-url="{{ path('app_achievement_toasts') }}"
+                 {% endif %}
+                 {% if app.user.achievementMode == 'enabled' or app.request.attributes.get('_route') == 'app_account' %}
+                     data-toast-endpoint="{{ path('app_achievement_toasts') }}"
                      data-toast-token="{{ csrf_token('achievement-toasts') }}"
                  {% endif %}
                  role="status" aria-live="polite" aria-atomic="true"></div>

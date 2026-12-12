@@ -53,7 +53,7 @@
         }
         activeToastRequest = post(toastRegion.dataset.toastUrl, {_token: toastRegion.dataset.toastToken})
             .then(async (response) => {
-                if (response.ok) {
+                if (response.ok && toastRegion.dataset.toastUrl) {
                     toastQueue.push(...await response.json());
                     showNextToast();
                 }
@@ -83,6 +83,16 @@
         loadToasts();
     }
     window.addEventListener('focus', () => loadToasts());
+    window.addEventListener('achievement:refresh', (event) => {
+        if (event.detail?.mode === 'enabled') {
+            toastRegion.dataset.toastUrl = toastRegion.dataset.toastEndpoint;
+        } else if (event.detail?.mode) {
+            delete toastRegion.dataset.toastUrl;
+            toastQueue.length = 0;
+            toastRegion.replaceChildren();
+        }
+        loadToasts(true);
+    });
     const checkAfterDownload = () => {
         if (toastRegion.dataset.toastUrl) {
             [750, 2500, 6000].forEach((delay) => window.setTimeout(() => loadToasts(), delay));

@@ -1,6 +1,40 @@
 (() => {
     'use strict';
 
+    document.querySelectorAll('a[data-inline-form-dialog]').forEach((trigger) => {
+        const dialog = document.getElementById(trigger.dataset.inlineFormDialog);
+        if (typeof dialog?.showModal !== 'function') {
+            return;
+        }
+
+        const open = () => {
+            dialog.removeAttribute('open');
+            dialog.showModal();
+        };
+        if (dialog.open) {
+            open();
+        }
+        trigger.addEventListener('click', (event) => {
+            if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+                return;
+            }
+            event.preventDefault();
+            open();
+        });
+        const cancel = dialog.querySelector('[data-inline-form-dialog-close]');
+        cancel.addEventListener('click', (event) => {
+            event.preventDefault();
+            dialog.close();
+        });
+        dialog.addEventListener('close', () => {
+            dialog.querySelector('form').reset();
+            if (window.location.href !== cancel.href) {
+                window.history.replaceState(null, '', cancel.href);
+            }
+            trigger.focus();
+        });
+    });
+
     const modal = document.querySelector('[data-form-modal]');
     const modalContent = modal?.querySelector('[data-form-modal-content]');
 

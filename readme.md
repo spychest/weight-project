@@ -29,6 +29,7 @@ L’application aide à observer ses tendances et à mesurer sa progression dans
 - Rappels Web Push facultatifs, désactivés par défaut et configurables par fréquence.
 - 52 succès personnels, avec progression, notifications intégrées et réglages de visibilité.
 - Guide facultatif « Mes premiers pas », avec 11 missions et quatre étapes.
+- Page « Mon compte » organisée en quatre onglets, avec enregistrement automatique du thème, du mode des succès et des rappels.
 - Suite de tests automatisés avec génération d’un rapport HTML.
 
 ## Déploiement
