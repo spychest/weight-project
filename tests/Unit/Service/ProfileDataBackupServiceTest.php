@@ -6,6 +6,12 @@ use App\Entity\Profile;
 use App\Entity\MotivationPoint;
 use App\Entity\WeightEntry;
 use App\Service\ProfileDataBackupService;
+use App\Service\Achievement\AchievementBackup;
+use App\Service\Achievement\AchievementBackfill;
+use App\Service\Achievement\AchievementCatalog;
+use App\Service\Achievement\AchievementHistory;
+use App\Service\Achievement\AchievementService;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -33,7 +39,7 @@ final class ProfileDataBackupServiceTest extends TestCase
             (new MotivationPoint())->setContent('Me sentir plus libre')->setPosition(1),
         );
 
-        $backupService = new ProfileDataBackupService($entityManager);
+        $backupService = $this->backupService($entityManager);
         $backupJson = json_encode($backupService->exportProfile($sourceProfile), JSON_THROW_ON_ERROR);
 
         $targetProfile = (new Profile())->setHeight(160)->setBirthDate(new \DateTimeImmutable('2000-01-01'))->setBiologicalGender('autre');
@@ -52,9 +58,24 @@ final class ProfileDataBackupServiceTest extends TestCase
     {
         $entityManager = $this->createMock(EntityManagerInterface::class);
         $entityManager->expects(self::never())->method('wrapInTransaction');
-        $backupService = new ProfileDataBackupService($entityManager);
+        $backupService = $this->backupService($entityManager);
 
         $this->expectException(\InvalidArgumentException::class);
         $backupService->importProfile(new Profile(), '{invalid json');
+    }
+
+    private function backupService(EntityManagerInterface $entityManager): ProfileDataBackupService
+    {
+        $connection = $this->createStub(Connection::class);
+        $catalog = new AchievementCatalog(dirname(__DIR__, 3));
+        $history = new AchievementHistory($connection);
+        $achievements = new AchievementService($connection, $entityManager, $catalog, $history);
+
+        return new ProfileDataBackupService(
+            $entityManager,
+            new AchievementBackup($connection, $achievements, $catalog, 'test-secret'),
+            new AchievementBackfill($connection, $achievements, $catalog, $history),
+            $achievements,
+        );
     }
 }

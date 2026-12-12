@@ -8,9 +8,11 @@
         <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}?v=20260924-1">
         <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
         <link rel="stylesheet" href="{{ asset('css/style.css') }}?v=20261111-2">
-        <script src="{{ asset('js/pwa.js') }}?v=20260926-1" defer></script>
+        <script src="{{ asset('js/pwa.js') }}?v=20261212-1" defer></script>
         {% if app.user %}
-            <script src="{{ asset('js/modal-forms.js') }}?v=20260930-1" defer></script>
+            <link rel="stylesheet" href="{{ asset('css/achievements.css') }}?v=20261212-1">
+            <script src="{{ asset('js/achievements.js') }}?v=20261212-1" defer></script>
+            <script src="{{ asset('js/modal-forms.js') }}?v=20261212-1" defer></script>
             <script src="{{ asset('js/recipe-form.js') }}?v=20260925-1" defer></script>
             <script src="{{ asset('js/recipe-tabs.js') }}?v=20260926-3" defer></script>
             <script src="{{ asset('js/favorite-meals.js') }}?v=20260922-1" defer></script>
@@ -47,6 +49,7 @@
                         {% if activeShoppingList.remaining > 0 %}<span class="navigation-badge">{{ activeShoppingList.remaining }}</span>{% endif %}
                     </a>
                 {% endif %}
+                {% if app.user.achievementMode != 'hidden' %}<a class="navigation-link" href="{{ path('app_achievements') }}">Mes succès</a>{% endif %}
                 <a class="navigation-link" href="{{ path('app_account') }}">Mon compte</a>
                 {% if is_granted('ROLE_ADMIN') %}<a class="navigation-link navigation-link-admin" href="{{ path('app_admin_index') }}">Administration</a>{% endif %}
                 <span class="authenticated-user-identity">
@@ -73,6 +76,7 @@
                     {% if activeShoppingList %}
                         <a href="{{ path('app_shopping_list_show') }}">Liste de courses{% if activeShoppingList.remaining > 0 %} <span class="navigation-badge">{{ activeShoppingList.remaining }}</span>{% endif %}</a>
                     {% endif %}
+                    {% if app.user.achievementMode != 'hidden' %}<a href="{{ path('app_achievements') }}">Mes succès</a>{% endif %}
                     <a href="{{ path('app_account') }}">Mon compte</a>
                     {% if is_granted('ROLE_ADMIN') %}<a href="{{ path('app_admin_index') }}">Administration</a>{% endif %}
                     <span class="mobile-navigation-identity">
@@ -94,6 +98,14 @@
         {% endif %}
         {% block body %}{% endblock %}
         {% if app.user %}
+            <div class="achievement-toasts" data-achievement-toasts
+                 data-event-url="{{ path('app_achievement_event') }}"
+                 data-pwa-token="{{ csrf_token('achievement-pwa') }}"
+                 {% if app.user.achievementMode == 'enabled' %}
+                     data-toast-url="{{ path('app_achievement_toasts') }}"
+                     data-toast-token="{{ csrf_token('achievement-toasts') }}"
+                 {% endif %}
+                 role="status" aria-live="polite" aria-atomic="true"></div>
             <dialog class="form-modal" data-form-modal aria-label="Formulaire">
                 <div class="form-modal-content" data-form-modal-content></div>
             </dialog>

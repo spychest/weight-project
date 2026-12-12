@@ -8,6 +8,7 @@ use App\Pagination\PaginatedResult;
 use App\Repository\DailyCheckinRepository;
 use App\Service\CurrentUserProfileProvider;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Service\Achievement\AchievementService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,6 +21,7 @@ final class DailyCheckinController extends AbstractController
     public function createOrEdit(
         Request $request,
         EntityManagerInterface $entityManager,
+        AchievementService $achievementService,
         CurrentUserProfileProvider $currentUserProfileProvider,
         ?DailyCheckin $dailyCheckin = null,
     ): Response {
@@ -38,11 +40,21 @@ final class DailyCheckinController extends AbstractController
 
         $form = $this->createForm(DailyCheckinType::class, $dailyCheckin);
 
+        if (!$isEditMode) {
+            $achievementService->addSubmissionKey($form);
+        }
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $entityManager->persist($dailyCheckin);
-            $entityManager->flush();
+            $achievementService->save(
+                $dailyCheckin->getProfile()?->getUser(),
+                [],
+                $isEditMode ? null : 'checkins',
+                $dailyCheckin->getId(...),
+                $dailyCheckin->getDate(),
+                submissionKey: $achievementService->submissionKey($form),
+            );
 
             if (!$isEditMode) {
                 return $this->redirectToRoute('app_daily_checkin_index');

@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Recipe;
 use App\Entity\RecipeView;
+use App\Entity\User;
 use App\Form\RecipeType;
 use App\Pagination\PaginatedResult;
 use App\Repository\RecipeRepository;
@@ -12,6 +13,7 @@ use App\Service\CurrentUserProfileProvider;
 use App\Service\Recipe\DiscordRecipeShareFormatter;
 use App\Service\Recipe\RecipeIngredientMatcher;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Service\Achievement\AchievementService;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use Symfony\Component\Asset\Packages;
@@ -93,6 +95,7 @@ final class RecipeController extends AbstractController
     public function createOrEdit(
         Request $request,
         EntityManagerInterface $entityManager,
+        AchievementService $achievementService,
         CurrentUserProfileProvider $currentUserProfileProvider,
         SluggerInterface $slugger,
         ?Recipe $recipe = null,
@@ -109,21 +112,27 @@ final class RecipeController extends AbstractController
         }
 
         $form = $this->createForm(RecipeType::class, $recipe);
+        if (!$isEditMode) {
+            $achievementService->addSubmissionKey($form);
+        }
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             /** @var UploadedFile|null $uploadedPhoto */
             $uploadedPhoto = $form->get('photo')->getData();
-            if ($uploadedPhoto !== null) {
-                $this->replaceRecipePhoto($recipe, $uploadedPhoto, $slugger);
-            }
-
             $recipe->touch();
             $entityManager->persist($recipe);
-            $entityManager->flush();
+            $savedRecipeId = $achievementService->save(
+                $recipe->getProfile()?->getUser(),
+                $isEditMode ? [] : ['recipe-published'],
+                $isEditMode ? null : 'recipes',
+                $recipe->getId(...),
+                submissionKey: $achievementService->submissionKey($form),
+                beforeFlush: $uploadedPhoto === null ? null : fn () => $this->replaceRecipePhoto($recipe, $uploadedPhoto, $slugger),
+            );
             $this->addFlash('success', $isEditMode ? 'La recette a été modifiée.' : 'La recette a été publiée.');
 
-            return $this->redirectToRoute('app_recipe_show', ['id' => $recipe->getId()]);
+            return $this->redirectToRoute('app_recipe_show', ['id' => $savedRecipeId]);
         }
 
         return $this->render('recipe/form.html.twig', [
@@ -171,7 +180,7 @@ final class RecipeController extends AbstractController
     }
 
     #[Route('/{id}/pdf', name: 'app_recipe_pdf', requirements: ['id' => '\d+'], methods: ['GET'])]
-    public function downloadPdf(Recipe $recipe, SluggerInterface $slugger): Response
+    public function downloadPdf(Recipe $recipe, Request $request, SluggerInterface $slugger, AchievementService $achievementService): Response
     {
         $photoDataUri = null;
         if ($recipe->getPhotoFilename() !== null) {
@@ -209,10 +218,16 @@ final class RecipeController extends AbstractController
             [0.29, 0.39, 0.35],
         );
 
-        return new Response($pdfDocument->output(), Response::HTTP_OK, [
+        $response = new Response($pdfDocument->output(), Response::HTTP_OK, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => sprintf('attachment; filename="recette-%s.pdf"', strtolower($slugger->slug($recipe->getTitle())->toString())),
         ]);
+        $user = $this->getUser();
+        if ($user instanceof User && $this->isCsrfTokenValid('achievement-recipe-export-'.$recipe->getId(), $request->query->getString('_achievement'))) {
+            $achievementService->browserOrExportAction($user, 'recipe-pdf');
+        }
+
+        return $response;
     }
 
     #[Route('/{id}/delete', name: 'app_recipe_delete', requirements: ['id' => '\d+'], methods: ['POST'])]

@@ -22,7 +22,8 @@
             <form method="post" action="{{ path('app_report_pdf', {
                 startDate: report.startDate|date('Y-m-d'),
                 endDate: report.endDate|date('Y-m-d')
-            }) }}" class="report-export-form">
+            }) }}" class="report-export-form" data-achievement-export>
+                <input type="hidden" name="_achievement" value="{{ csrf_token('achievement-report-export') }}">
                 <label for="habit-summary">Évolution des habitudes</label>
                 <textarea id="habit-summary" name="habitSummary" maxlength="350" rows="4">{{ habitSummary }}</textarea>
                 <small>350 caractères maximum. Ne renseigne que les changements que tu souhaites communiquer.</small>

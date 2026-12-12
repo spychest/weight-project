@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Service\CurrentUserProfileProvider;
 use App\Service\Dashboard\DashboardService;
+use App\Service\Achievement\AchievementView;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -21,6 +22,7 @@ final class DashboardController extends AbstractController
     public function index(
         DashboardService $dashboardService,
         CurrentUserProfileProvider $currentUserProfileProvider,
+        AchievementView $achievementView,
     ): Response {
         $profile = $currentUserProfileProvider->getProfile();
 
@@ -30,6 +32,7 @@ final class DashboardController extends AbstractController
 
         return $this->render('dashboard/index.html.twig', [
             'dashboard' => $dashboardService->getDashboardForProfile($profile),
+            'recentAchievements' => $profile->getUser() !== null ? $achievementView->recent($profile->getUser()) : [],
         ]);
     }
 }

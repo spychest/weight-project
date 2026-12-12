@@ -3,7 +3,7 @@
 {% block title %}{{ recipe.title }}{% endblock %}
 
 {% block javascripts %}
-    <script src="{{ asset('js/recipe-discord-share.js') }}?v=20261120-1" defer></script>
+    <script src="{{ asset('js/recipe-discord-share.js') }}?v=20261212-1" defer></script>
 {% endblock %}
 
 {% block body %}
@@ -21,11 +21,12 @@
                     </div>
                     <div class="recipe-page-actions">
                         <button type="button" class="dashboard-button dashboard-button-info" data-shopping-list-dialog-open>Ajouter aux courses</button>
-                        <button type="button" class="dashboard-button dashboard-button-secondary recipe-discord-share-button" data-discord-share-button>
+                        <button type="button" class="dashboard-button dashboard-button-secondary recipe-discord-share-button" data-discord-share-button
+                                data-recipe-id="{{ recipe.id }}" data-achievement-token="{{ csrf_token('achievement-discord-' ~ recipe.id) }}">
                             <span aria-hidden="true">💬</span>
                             <span data-discord-share-label>Copier pour Discord</span>
                         </button>
-                        <a href="{{ path('app_recipe_pdf', {id: recipe.id}) }}" class="dashboard-button dashboard-button-secondary">Télécharger en PDF</a>
+                        <a href="{{ path('app_recipe_pdf', {id: recipe.id, _achievement: csrf_token('achievement-recipe-export-' ~ recipe.id)}) }}" class="dashboard-button dashboard-button-secondary" data-achievement-export>Télécharger en PDF</a>
                         {% if isOwner %}<a href="{{ path('app_recipe_edit', {id: recipe.id}) }}" class="dashboard-button dashboard-button-primary" data-modal-form>Modifier</a>{% endif %}
                     </div>
                 </header>

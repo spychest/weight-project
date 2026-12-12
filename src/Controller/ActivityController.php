@@ -6,6 +6,7 @@ use App\Entity\Activity;
 use App\Form\ActivityType;
 use App\Service\CurrentUserProfileProvider;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Service\Achievement\AchievementService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,6 +18,7 @@ final class ActivityController extends AbstractController
     public function create(
         Request $request,
         EntityManagerInterface $entityManager,
+        AchievementService $achievementService,
         CurrentUserProfileProvider $currentUserProfileProvider,
     ): Response {
         $profile = $currentUserProfileProvider->getProfile();
@@ -33,11 +35,19 @@ final class ActivityController extends AbstractController
 
         $form = $this->createForm(ActivityType::class, $activity);
 
+        $achievementService->addSubmissionKey($form);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $entityManager->persist($activity);
-            $entityManager->flush();
+            $achievementService->save(
+                $activity->getProfile()?->getUser(),
+                [],
+                'activities',
+                $activity->getId(...),
+                $activity->getDate(),
+                submissionKey: $achievementService->submissionKey($form),
+            );
 
             return $this->redirectToRoute('app_dashboard');
         }

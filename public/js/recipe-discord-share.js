@@ -11,6 +11,16 @@
     const statusElement = shareDialog.querySelector('[data-discord-share-status]');
     let feedbackTimeout;
 
+    const notifySuccessfulCopy = () => {
+        window.dispatchEvent(new CustomEvent('achievement:browser-action', {
+            detail: {
+                event: 'discord-copy',
+                recipeId: shareButton.dataset.recipeId,
+                _token: shareButton.dataset.achievementToken,
+            },
+        }));
+    };
+
     const copyText = async (text) => {
         if (navigator.clipboard && window.isSecureContext) {
             await navigator.clipboard.writeText(text);
@@ -58,6 +68,7 @@
 
         try {
             await copyText(content);
+            notifySuccessfulCopy();
             displayButtonFeedback('✓ Copié pour Discord');
         } catch (error) {
             displayButtonFeedback('Copie impossible');
@@ -84,6 +95,7 @@
 
         try {
             await copyText(content);
+            notifySuccessfulCopy();
             messageSections.forEach((section) => section.classList.remove('is-copied'));
             messageSection.classList.add('is-copied');
             copyButton.textContent = '✓ Copié';

@@ -1,0 +1,19 @@
+<section class="dashboard-section achievement-recent">
+    <div class="dashboard-section-header">
+        <h2>Derniers succès</h2>
+        <a class="dashboard-button dashboard-button-secondary" href="{{ path('app_achievements') }}">Mes succès</a>
+    </div>
+    <ul class="achievement-grid">
+        {% for achievement in recentAchievements %}
+            <li class="achievement-card">
+                <img src="{{ achievement.illustration }}" width="44" height="44" alt="">
+                <div>
+                    <strong>{{ achievement.title }}</strong>
+                    <p class="achievement-state"><time datetime="{{ achievement.date|date('Y-m-d') }}">{{ achievement.date|date('d/m/Y') }}</time></p>
+                </div>
+            </li>
+        {% else %}
+            <li class="dashboard-empty">Tes premiers succès apparaîtront ici.</li>
+        {% endfor %}
+    </ul>
+</section>

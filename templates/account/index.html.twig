@@ -62,6 +62,23 @@
         {{ form_end(themePreferenceForm) }}
     </section>
 
+    <section id="achievement-settings" class="account-settings-card">
+        <div class="account-settings-introduction">
+            <h2>Mes succès</h2>
+            <p>Tes succès continuent à se débloquer dans les trois modes.</p>
+        </div>
+        <form action="{{ path('app_achievement_mode') }}" method="post">
+            <input type="hidden" name="_token" value="{{ csrf_token('achievement-mode') }}">
+            <label for="achievement-mode">Affichage des succès</label>
+            <select id="achievement-mode" name="mode">
+                <option value="enabled" {{ account.achievementMode == 'enabled' ? 'selected' }}>Activé · succès et notifications</option>
+                <option value="silent" {{ account.achievementMode == 'silent' ? 'selected' }}>Silencieux · succès uniquement</option>
+                <option value="hidden" {{ account.achievementMode == 'hidden' ? 'selected' }}>Masqué</option>
+            </select>
+            <button type="submit" class="account-action-button">Enregistrer</button>
+        </form>
+    </section>
+
     <section id="application-settings" class="account-settings-card">
         <div class="account-settings-introduction">
             <h2>Installer l’application</h2>
@@ -147,7 +164,7 @@
                 <strong>Télécharger une sauvegarde</strong>
                 <p>Conserve le fichier dans un emplacement sûr. Il contient des données personnelles.</p>
             </div>
-            <a class="account-action-button account-download-button" href="{{ path('app_account_data_export') }}">Exporter mes données</a>
+            <a class="account-action-button account-download-button" href="{{ path('app_account_data_export', {_achievement: csrf_token('achievement-backup-export')}) }}" data-achievement-export>Exporter mes données</a>
         </div>
         <div class="account-import-divider"></div>
         <div class="account-settings-introduction">

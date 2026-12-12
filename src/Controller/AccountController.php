@@ -3,6 +3,8 @@
 namespace App\Controller;
 
 use App\Entity\User;
+use App\Service\Achievement\AchievementService;
+use App\Service\Achievement\AchievementBackup;
 use App\Form\ChangeEmailType;
 use App\Form\ChangePasswordType;
 use App\Form\DeleteAccountType;
@@ -28,7 +30,7 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 final class AccountController extends AbstractController
 {
     #[Route('/account', name: 'app_account')]
-    public function index(Request $request, UserPasswordHasherInterface $passwordHasher, UserRepository $userRepository, EntityManagerInterface $entityManager, TokenStorageInterface $tokenStorage, CurrentUserProfileProvider $currentUserProfileProvider, ProfileDataBackupService $profileDataBackupService, WebPushNotificationSender $webPushNotificationSender): Response
+    public function index(Request $request, UserPasswordHasherInterface $passwordHasher, UserRepository $userRepository, EntityManagerInterface $entityManager, TokenStorageInterface $tokenStorage, CurrentUserProfileProvider $currentUserProfileProvider, ProfileDataBackupService $profileDataBackupService, WebPushNotificationSender $webPushNotificationSender, AchievementService $achievementService): Response
     {
         $authenticatedUser = $this->getUser();
 
@@ -85,7 +87,8 @@ final class AccountController extends AbstractController
                     $entityManager->remove($pushSubscription);
                 }
             }
-            $entityManager->flush();
+            $achievementService->save($authenticatedUser, $authenticatedUser->isNotificationsEnabled()
+                && !$authenticatedUser->getPushSubscriptions()->isEmpty() ? ['reminders'] : []);
             $this->addFlash('success', $authenticatedUser->isNotificationsEnabled()
                 ? 'Tes rappels ont été activés avec la fréquence choisie.'
                 : 'Tes rappels ont été désactivés.');
@@ -96,7 +99,7 @@ final class AccountController extends AbstractController
         if ($themePreferenceForm->isSubmitted() && $themePreferenceForm->isValid()) {
             $themePreferenceData = $themePreferenceForm->getData();
             $authenticatedUser->setDarkModeEnabled((bool) ($themePreferenceData['darkModeEnabled'] ?? false));
-            $entityManager->flush();
+            $achievementService->save($authenticatedUser, $authenticatedUser->isDarkModeEnabled() ? ['dark-mode'] : []);
             $this->addFlash('success', 'Ton apparence a été mise à jour.');
             return $this->redirectToRoute('app_account');
         }
@@ -169,11 +172,36 @@ final class AccountController extends AbstractController
     }
 
     #[Route('/account/data/export', name: 'app_account_data_export', methods: ['GET'])]
-    public function exportData(CurrentUserProfileProvider $currentUserProfileProvider, ProfileDataBackupService $profileDataBackupService): JsonResponse
+    public function exportData(Request $request, CurrentUserProfileProvider $currentUserProfileProvider, ProfileDataBackupService $profileDataBackupService, AchievementService $achievementService, AchievementBackup $achievementBackup): JsonResponse
     {
-        $response = new JsonResponse($profileDataBackupService->exportProfile($currentUserProfileProvider->getRequiredProfile()));
+        $profile = $currentUserProfileProvider->getRequiredProfile();
+        $backupData = $profileDataBackupService->exportProfile($profile);
+        $response = new JsonResponse($backupData);
         $response->setEncodingOptions(JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $response->headers->set('Content-Disposition', HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, sprintf('weight-project-backup-%s.json', (new \DateTimeImmutable())->format('Y-m-d'))));
+        if ($profile->getUser() !== null && $this->isCsrfTokenValid('achievement-backup-export', $request->query->getString('_achievement'))) {
+            $achievementService->browserOrExportAction($profile->getUser(), 'backup-json');
+            $backupData['achievements'] = $achievementBackup->export($profile->getUser());
+            $response->setData($backupData);
+        }
+
         return $response;
+    }
+
+    #[Route('/account/achievements/mode', name: 'app_achievement_mode', methods: ['POST'])]
+    public function changeAchievementMode(Request $request, AchievementService $achievements): Response
+    {
+        $user = $this->getUser();
+        if (!$user instanceof User || !$this->isCsrfTokenValid('achievement-mode', $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        $mode = $request->request->getString('mode');
+        if (!in_array($mode, ['enabled', 'silent', 'hidden'], true)) {
+            throw new \Symfony\Component\HttpKernel\Exception\BadRequestHttpException('Mode des succès invalide.');
+        }
+        $achievements->changeMode($user, $mode);
+        $this->addFlash('success', 'Ta préférence de succès a été enregistrée.');
+
+        return $this->redirect($this->generateUrl('app_account').'#achievement-settings');
     }
 }

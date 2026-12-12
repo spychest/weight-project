@@ -7,6 +7,7 @@ use App\Form\FavoriteMealType;
 use App\Repository\FavoriteMealRepository;
 use App\Service\CurrentUserProfileProvider;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Service\Achievement\AchievementService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -31,6 +32,7 @@ final class FavoriteMealController extends AbstractController
         Request $request,
         CurrentUserProfileProvider $currentUserProfileProvider,
         EntityManagerInterface $entityManager,
+        AchievementService $achievementService,
         ?FavoriteMeal $favoriteMeal = null,
     ): Response {
         $profile = $currentUserProfileProvider->getRequiredProfile();
@@ -46,7 +48,7 @@ final class FavoriteMealController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             $entityManager->persist($favoriteMeal);
-            $entityManager->flush();
+            $achievementService->save($favoriteMeal->getProfile()?->getUser(), ['favorite-meal']);
             $this->addFlash('success', $isEditMode ? 'Le repas favori a été modifié.' : 'Le repas favori a été ajouté.');
 
             return $this->redirectToRoute('app_favorite_meal_index');

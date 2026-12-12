@@ -6,6 +6,7 @@ use App\Entity\Recipe;
 use App\Entity\ShoppingList;
 use App\Entity\ShoppingListRecipe;
 use App\Repository\ShoppingListRepository;
+use App\Service\Achievement\AchievementService;
 use App\Service\CurrentUserProfileProvider;
 use App\Service\Shopping\IngredientClassifier;
 use App\Service\Shopping\ShoppingListBuilder;
@@ -46,6 +47,7 @@ final class ShoppingListController extends AbstractController
         CurrentUserProfileProvider $profileProvider,
         ShoppingListBuilder $builder,
         EntityManagerInterface $entityManager,
+        AchievementService $achievementService,
     ): Response {
         $csrfTokenId = 'add-recipe-to-shopping-list-'.$recipe->getId();
         if (!$this->isCsrfTokenValid($csrfTokenId, (string) $request->request->get('_token'))) {
@@ -76,7 +78,7 @@ final class ShoppingListController extends AbstractController
         $shoppingList->markRecipeAdded();
         $builder->rebuild($shoppingList);
         $entityManager->persist($shoppingList);
-        $entityManager->flush();
+        $achievementService->save($profile->getUser(), ['shopping-list', 'shopping-recipe']);
         $this->addFlash('success', sprintf('« %s » a été ajoutée à la liste de courses.', $recipe->getTitle()));
 
         return $this->redirectToRoute('app_shopping_list_show');
@@ -140,6 +142,7 @@ final class ShoppingListController extends AbstractController
         CurrentUserProfileProvider $profileProvider,
         IngredientClassifier $classifier,
         EntityManagerInterface $entityManager,
+        AchievementService $achievementService,
     ): Response {
         if (!$this->isCsrfTokenValid('shopping-list-add-item', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
@@ -167,7 +170,7 @@ final class ShoppingListController extends AbstractController
         ];
         $shoppingList->setItems($items)->touch();
         $entityManager->persist($shoppingList);
-        $entityManager->flush();
+        $achievementService->save($profile->getUser(), ['shopping-list']);
 
         return $this->redirectToRoute('app_shopping_list_show');
     }
@@ -225,6 +228,7 @@ final class ShoppingListController extends AbstractController
         ShoppingListRepository $repository,
         CurrentUserProfileProvider $profileProvider,
         EntityManagerInterface $entityManager,
+        AchievementService $achievementService,
     ): Response {
         $shoppingList = $repository->findActiveForProfile($profileProvider->getRequiredProfile());
         $csrfTokenId = 'complete-shopping-list-'.$shoppingList?->getId();
@@ -233,7 +237,7 @@ final class ShoppingListController extends AbstractController
             (string) $request->request->get('_token'),
         )) {
             $shoppingList->setActive(false)->touch();
-            $entityManager->flush();
+            $achievementService->save($shoppingList->getProfile()?->getUser(), ['shopping-completed']);
             $this->addFlash(
                 'success',
                 'La liste a été terminée. La prochaine recette commencera une nouvelle liste.',

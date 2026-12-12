@@ -1,0 +1,53 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mes succès{% endblock %}
+
+{% block body %}
+    <main class="recipe-page achievements-page">
+        {% set percentage = unlocked * 100 / total %}
+        <header class="achievement-summary">
+            <h1>Mes succès</h1>
+            <p id="achievement-total"><strong>{{ unlocked }}/{{ total }}</strong> débloqués · {{ percentage|number_format(1, ',', ' ') }} %</p>
+            <progress value="{{ unlocked }}" max="{{ total }}" aria-labelledby="achievement-total"></progress>
+        </header>
+        <nav class="achievement-filters" aria-label="Filtrer les succès">
+            {% for state, label in {'': 'Tous', unlocked: 'Débloqués', locked: 'Verrouillés'} %}
+                <a class="dashboard-button dashboard-button-{{ state == filter ? 'primary' : 'secondary' }}"
+                   href="{{ path('app_achievements', state == '' ? {} : {etat: state}) }}"
+                   {% if state == filter %}aria-current="page"{% endif %}>{{ label }}</a>
+            {% endfor %}
+        </nav>
+        {% for category, achievements in categories %}
+            <section class="achievement-category">
+                <h2>{{ category }}</h2>
+                <ul class="achievement-grid">
+                    {% for achievement in achievements %}
+                        <li class="achievement-card{{ achievement.date ? '' : ' achievement-card-locked' }}">
+                            <img src="{{ asset(achievement.illustration) }}" width="64" height="64" alt="" loading="lazy">
+                            <div>
+                                <h3>{{ achievement.title }}</h3>
+                                <p>{{ achievement.description }}</p>
+                                <p class="achievement-state">
+                                    {% if achievement.date %}
+                                        Débloqué le <time datetime="{{ achievement.date|date('Y-m-d') }}">{{ achievement.date|date('d/m/Y') }}</time>
+                                    {% else %}
+                                        Verrouillé
+                                    {% endif %}
+                                </p>
+                                {% if achievement.progress is not null %}
+                                    {% set progressLabel = achievement.progress ~ '/' ~ achievement.threshold ~ ' ' ~ achievement.unit %}
+                                    <div class="achievement-progress">
+                                        <progress value="{{ achievement.progress }}" max="{{ achievement.threshold }}" aria-label="{{ achievement.title }} · {{ progressLabel }}"></progress>
+                                        <span>{{ progressLabel }}</span>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% else %}
+            <p>Aucun succès dans cette vue.</p>
+        {% endfor %}
+    </main>
+{% endblock %}

@@ -9,6 +9,7 @@ use App\Repository\WeightEntryRepository;
 use App\Service\CurrentUserProfileProvider;
 use App\Service\Milestone\MilestoneService;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Service\Achievement\AchievementService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -22,6 +23,7 @@ final class WeightEntryController extends AbstractController
         Request $request,
         CurrentUserProfileProvider $currentUserProfileProvider,
         EntityManagerInterface $entityManager,
+        AchievementService $achievementService,
         MilestoneService $milestoneService,
         ?WeightEntry $weightEntry = null,
     ): Response {
@@ -40,6 +42,9 @@ final class WeightEntryController extends AbstractController
             $weightEntry
         );
 
+        if (!$isEditMode) {
+            $achievementService->addSubmissionKey($form);
+        }
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -60,7 +65,18 @@ final class WeightEntryController extends AbstractController
                 $weightEntry->getMeasuredAt(),
             );
 
-            if ($validatedMilestoneCount > 0) {
+            $entityManager->persist($weightEntry);
+            $achievementService->save(
+                $weightEntry->getProfile()?->getUser(),
+                [],
+                $isEditMode ? null : 'weights',
+                $weightEntry->getId(...),
+                $weightEntry->getMeasuredAt(),
+                $recordedWeight,
+                submissionKey: $achievementService->submissionKey($form),
+            );
+
+            if ($validatedMilestoneCount > 0 && $weightEntry->getId() !== null) {
                 $this->addFlash(
                     'milestone_success',
                     $validatedMilestoneCount === 1
@@ -68,9 +84,6 @@ final class WeightEntryController extends AbstractController
                         : sprintf('🎉 Incroyable ! Tu viens de franchir %d jalons. Continue comme ça !', $validatedMilestoneCount),
                 );
             }
-
-            $entityManager->persist($weightEntry);
-            $entityManager->flush();
 
             return $this->redirectToRoute('app_dashboard');
         }

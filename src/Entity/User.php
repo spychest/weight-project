@@ -34,6 +34,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column]
     private bool $darkModeEnabled = false;
 
+    #[ORM\Column(length: 12, options: ['default' => 'enabled'])]
+    private string $achievementMode = 'enabled';
+
     #[ORM\Column(options: ['default' => false])]
     private bool $notificationsEnabled = false;
 
@@ -85,6 +88,20 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function isEmailVerified(): bool { return $this->emailVerified; }
     public function setEmailVerified(bool $emailVerified): static { $this->emailVerified = $emailVerified; return $this; }
     public function isDarkModeEnabled(): bool { return $this->darkModeEnabled; }
+
+    public function getAchievementMode(): string
+    {
+        return $this->achievementMode;
+    }
+
+    public function setAchievementMode(string $achievementMode): void
+    {
+        if (!in_array($achievementMode, ['enabled', 'silent', 'hidden'], true)) {
+            throw new \InvalidArgumentException('Mode des succès invalide.');
+        }
+
+        $this->achievementMode = $achievementMode;
+    }
     public function setDarkModeEnabled(bool $darkModeEnabled): static { $this->darkModeEnabled = $darkModeEnabled; return $this; }
     public function isNotificationsEnabled(): bool { return $this->notificationsEnabled; }
     public function setNotificationsEnabled(bool $notificationsEnabled): static { $this->notificationsEnabled = $notificationsEnabled; return $this; }

@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Form\ReportPeriodType;
+use App\Service\Achievement\AchievementService;
 use App\Service\CurrentUserProfileProvider;
 use App\Service\Report\MedicalWeightReportService;
 use App\Service\Report\PeriodReportService;
@@ -108,6 +109,7 @@ final class ReportController extends AbstractController
         CurrentUserProfileProvider $currentUserProfileProvider,
         PeriodReportService $periodReportService,
         MedicalWeightReportService $medicalWeightReportService,
+        AchievementService $achievementService,
     ): Response {
         $profile = $currentUserProfileProvider->getProfile();
 
@@ -159,7 +161,7 @@ final class ReportController extends AbstractController
         $pdfDocument->setPaper('A4', 'portrait');
         $pdfDocument->render();
 
-        return new Response(
+        $response = new Response(
             $pdfDocument->output(),
             Response::HTTP_OK,
             [
@@ -167,6 +169,11 @@ final class ReportController extends AbstractController
                 'Content-Disposition' => 'attachment; filename="rapport.pdf"',
             ],
         );
+        if ($profile->getUser() !== null && $this->isCsrfTokenValid('achievement-report-export', $request->request->getString('_achievement'))) {
+            $achievementService->browserOrExportAction($profile->getUser(), 'report-pdf');
+        }
+
+        return $response;
     }
 
     private function validatedOptionalReportText(mixed $value): ?string

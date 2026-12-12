@@ -16,12 +16,21 @@ use App\Entity\WeightEntry;
 use App\Enum\DrinkType;
 use App\Enum\MealType;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Service\Achievement\AchievementBackup;
+use App\Service\Achievement\AchievementBackfill;
+use App\Service\Achievement\AchievementService;
 
 final class ProfileDataBackupService
 {
     public const FORMAT_VERSION = 1;
 
-    public function __construct(private readonly EntityManagerInterface $entityManager) {}
+    public function __construct(
+        private readonly EntityManagerInterface $entityManager,
+        private readonly AchievementBackup $achievementBackup,
+        private readonly AchievementBackfill $achievementBackfill,
+        private readonly AchievementService $achievementService,
+    ) {
+    }
 
     /** @return array<string, mixed> */
     public function exportProfile(Profile $profile): array
@@ -29,6 +38,7 @@ final class ProfileDataBackupService
         return [
             'format' => 'weight-project-profile-backup',
             'version' => self::FORMAT_VERSION,
+            'achievements' => $profile->getUser() !== null ? $this->achievementBackup->export($profile->getUser()) : null,
             'exportedAt' => (new \DateTimeImmutable())->format(DATE_ATOM),
             'profile' => [
                 'displayName' => $profile->getDisplayName(),
@@ -59,6 +69,7 @@ final class ProfileDataBackupService
         foreach ($collections as $collection) { if (!isset($data[$collection]) || !is_array($data[$collection])) { throw new \InvalidArgumentException(sprintf('La section « %s » est absente ou invalide.', $collection)); } }
 
         $profileData = $data['profile'];
+        $achievementSnapshot = $this->achievementBackup->validate($data['achievements'] ?? null, $profile->getUser()?->getId());
         $displayName = isset($profileData['displayName'])
             ? $this->requiredString($profileData, 'displayName')
             : $profile->getDisplayName();
@@ -80,12 +91,23 @@ final class ProfileDataBackupService
         foreach ($data['drinkEntries'] as $row) { $row = $this->row($row); $drinkType = DrinkType::tryFrom($this->requiredString($row, 'drinkType')); if ($drinkType === null) { throw new \InvalidArgumentException('Un type de boisson est invalide.'); } $entity = (new DrinkEntry())->setProfile($profile)->setDate($this->date($row['date'] ?? null, 'date'))->setDrinkType($drinkType)->setQuantity($this->requiredInt($row, 'quantity'))->setDescription($this->nullableString($row['description'] ?? null, 'description'))->setNote($this->nullableString($row['note'] ?? null, 'note')); if (($createdAt = $this->nullableDate($row['createdAt'] ?? null, 'createdAt')) !== null) { $entity->setCreatedAt($createdAt); } $entities[] = $entity; }
         foreach ($data['sleepEntries'] as $row) { $row = $this->row($row); $entity = (new SleepEntry())->setProfile($profile)->setDate($this->date($row['date'] ?? null, 'date'))->setBedTime($this->date($row['bedTime'] ?? null, 'bedTime'))->setWakeUpTime($this->date($row['wakeUpTime'] ?? null, 'wakeUpTime'))->setQuality($this->requiredInt($row, 'quality'))->setNote($this->nullableString($row['note'] ?? null, 'note')); if (($createdAt = $this->nullableDate($row['createdAt'] ?? null, 'createdAt')) !== null) { $entity->setCreatedAt($createdAt); } $entities[] = $entity; }
 
-        $this->entityManager->wrapInTransaction(function () use ($profile, $displayName, $height, $birthDate, $biologicalGender, $startingWeight, $targetWeight, $entities): void {
+        $this->entityManager->wrapInTransaction(function () use ($profile, $displayName, $height, $birthDate, $biologicalGender, $startingWeight, $targetWeight, $entities, $achievementSnapshot): void {
+            $user = $profile->getUser();
+            if ($user?->getId() !== null) {
+                $this->achievementService->lockAccount($user->getId());
+                $this->achievementBackfill->initialize($user);
+            }
             foreach ([$profile->getWeightEntries(), $profile->getDailyCheckins(), $profile->getFoodEvents(), $profile->getFavoriteMeals(), $profile->getActivities(), $profile->getVictories(), $profile->getMilestones(), $profile->getMotivationPoints(), $profile->getDrinkEntries(), $profile->getSleepEntries()] as $existingCollection) { foreach ($existingCollection->toArray() as $existingEntity) { $this->entityManager->remove($existingEntity); } }
             $this->entityManager->flush();
             $profile->setDisplayName($displayName)->setHeight($height)->setBirthDate($birthDate)->setBiologicalGender($biologicalGender)->setStartingWeight($startingWeight)->setTargetWeight($targetWeight);
             foreach ($entities as $entity) { $this->entityManager->persist($entity); }
             $this->entityManager->flush();
+            if ($user?->getId() !== null && $achievementSnapshot !== null) {
+                $this->achievementBackup->restore($user, $achievementSnapshot);
+            }
+            if ($user?->getId() !== null) {
+                $this->achievementBackfill->initialize($user, restoringBackup: true);
+            }
         });
         return count($entities);
     }

@@ -7,6 +7,7 @@ use App\Form\MotivationPointType;
 use App\Repository\MotivationPointRepository;
 use App\Service\CurrentUserProfileProvider;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Service\Achievement\AchievementService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -33,6 +34,7 @@ final class MotivationPointController extends AbstractController
         CurrentUserProfileProvider $currentUserProfileProvider,
         MotivationPointRepository $motivationPointRepository,
         EntityManagerInterface $entityManager,
+        AchievementService $achievementService,
         ?MotivationPoint $motivationPoint = null,
     ): Response {
         $profile = $currentUserProfileProvider->getRequiredProfile();
@@ -53,7 +55,7 @@ final class MotivationPointController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             $entityManager->persist($motivationPoint);
-            $entityManager->flush();
+            $achievementService->save($motivationPoint->getProfile()?->getUser(), ['motivation']);
             $this->addFlash('success', $isEditMode ? 'La motivation a été modifiée.' : 'La motivation a été ajoutée.');
 
             return $this->redirectToRoute('app_motivation_point_index');

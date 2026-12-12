@@ -7,6 +7,7 @@ use App\Entity\UserIdentity;
 use App\Repository\UserIdentityRepository;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Service\Achievement\AchievementService;
 use KnpU\OAuth2ClientBundle\Client\ClientRegistry;
 use KnpU\OAuth2ClientBundle\Security\Authenticator\OAuth2Authenticator;
 use League\OAuth2\Client\Provider\GoogleUser;
@@ -30,6 +31,7 @@ final class GoogleAuthenticator extends OAuth2Authenticator
         private readonly UserRepository $userRepository,
         private readonly UserIdentityRepository $identityRepository,
         private readonly EntityManagerInterface $entityManager,
+        private readonly AchievementService $achievementService,
         private readonly UrlGeneratorInterface $urlGenerator,
     ) {
     }
@@ -118,7 +120,7 @@ final class GoogleAuthenticator extends OAuth2Authenticator
                 );
                 $userToLink->addIdentity($identity);
                 $userToLink->getProfile()?->setGoogleAvatarUrl($googleAvatarUrl);
-                $this->entityManager->flush();
+                $this->achievementService->save($userToLink, ['google']);
 
                 return $userToLink;
             }
@@ -141,7 +143,7 @@ final class GoogleAuthenticator extends OAuth2Authenticator
             $googleAvatarUrl,
         ));
         $this->entityManager->persist($newUser);
-        $this->entityManager->flush();
+        $this->achievementService->save($newUser, ['registered', 'google']);
 
         return $newUser;
     }

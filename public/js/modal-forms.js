@@ -13,6 +13,11 @@
     let backdropPointerDown = false;
     const prefetchedFormCards = new Map();
     const formPrefetchRequests = new Map();
+    window.addEventListener('pageshow', (event) => {
+        if (event.persisted) {
+            prefetchedFormCards.clear();
+        }
+    });
 
     const displayLoadingState = () => {
         modal.classList.add('form-modal-loading');
@@ -210,11 +215,13 @@
 
             const modalRedirectUrl = response.headers.get('X-Modal-Redirect');
             if (response.status === 204 && modalRedirectUrl) {
+                prefetchedFormCards.delete(currentFormUrl);
                 window.location.assign(returnPageUrl ?? modalRedirectUrl);
                 return;
             }
 
             if (response.redirected) {
+                prefetchedFormCards.delete(currentFormUrl);
                 window.location.assign(returnPageUrl ?? response.url);
                 return;
             }

@@ -8,6 +8,7 @@ use App\Pagination\PaginatedResult;
 use App\Repository\SleepEntryRepository;
 use App\Service\CurrentUserProfileProvider;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Service\Achievement\AchievementService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,6 +21,7 @@ final class SleepEntryController extends AbstractController
     public function createOrEdit(
         Request $request,
         EntityManagerInterface $entityManager,
+        AchievementService $achievementService,
         CurrentUserProfileProvider $currentUserProfileProvider,
         ?SleepEntry $sleepEntry = null,
     ): Response {
@@ -38,11 +40,21 @@ final class SleepEntryController extends AbstractController
 
         $form = $this->createForm(SleepEntryType::class, $sleepEntry);
 
+        if (!$isEditMode) {
+            $achievementService->addSubmissionKey($form);
+        }
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $entityManager->persist($sleepEntry);
-            $entityManager->flush();
+            $achievementService->save(
+                $sleepEntry->getProfile()?->getUser(),
+                [],
+                $isEditMode ? null : 'sleep',
+                $sleepEntry->getId(...),
+                $sleepEntry->getDate(),
+                submissionKey: $achievementService->submissionKey($form),
+            );
             if (!$isEditMode) {
                 return $this->redirectToRoute('app_dashboard');
             }

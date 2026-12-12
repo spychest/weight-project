@@ -10,6 +10,7 @@ use App\Repository\FavoriteMealRepository;
 use App\Repository\FoodEventRepository;
 use App\Service\CurrentUserProfileProvider;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Service\Achievement\AchievementService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -22,6 +23,7 @@ final class FoodEventController extends AbstractController
     public function createOrEdit(
         Request $request,
         EntityManagerInterface $entityManager,
+        AchievementService $achievementService,
         CurrentUserProfileProvider $currentUserProfileProvider,
         FavoriteMealRepository $favoriteMealRepository,
         ?FoodEvent $foodEvent = null,
@@ -44,6 +46,9 @@ final class FoodEventController extends AbstractController
             'favorite_meals' => $favoriteMealRepository->findForProfile($profile),
         ]);
 
+        if (!$isEditMode) {
+            $achievementService->addSubmissionKey($form);
+        }
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -62,7 +67,14 @@ final class FoodEventController extends AbstractController
             }
 
             $entityManager->persist($foodEvent);
-            $entityManager->flush();
+            $achievementService->save(
+                $foodEvent->getProfile()?->getUser(),
+                $form->get('saveAsFavorite')->getData() === true ? ['favorite-meal'] : [],
+                $isEditMode ? null : 'meals',
+                $foodEvent->getId(...),
+                $foodEvent->getEatenAt(),
+                submissionKey: $achievementService->submissionKey($form),
+            );
 
             if ($isEditMode) {
                 return $this->redirectToRoute('app_food_index');

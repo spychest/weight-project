@@ -1,0 +1,101 @@
+(() => {
+    'use strict';
+
+    const toastRegion = document.querySelector('[data-achievement-toasts]');
+    if (!toastRegion) {
+        return;
+    }
+
+    let toastTimer;
+    let activeToastRequest;
+    const toastQueue = [];
+    const post = (url, parameters) => fetch(url, {
+        method: 'POST',
+        body: new URLSearchParams(parameters),
+        credentials: 'same-origin',
+    });
+
+    const showNextToast = () => {
+        if (toastTimer || toastQueue.length === 0) {
+            return;
+        }
+        const toast = document.createElement('div');
+        toast.className = 'achievement-toast';
+        const illustration = document.createElement('img');
+        illustration.src = toastQueue[0].illustration;
+        illustration.alt = '';
+        const text = document.createElement('div');
+        const label = document.createElement('strong');
+        label.textContent = toastQueue.length > 3 ? 'Succès débloqués' : 'Succès débloqué';
+        const titles = document.createElement('div');
+        titles.textContent = toastQueue.splice(0, toastQueue.length > 3 ? toastQueue.length : 1)
+            .map((achievement) => achievement.title).join(' · ');
+        text.append(label, titles);
+        toast.append(illustration, text);
+        toastRegion.replaceChildren(toast);
+        toastTimer = window.setTimeout(() => {
+            toastRegion.replaceChildren();
+            toastTimer = undefined;
+            showNextToast();
+        }, Math.min(14000, 5400 + titles.textContent.length * 22));
+    };
+
+    const loadToasts = async (afterAction = false) => {
+        if (!toastRegion.dataset.toastUrl) {
+            return;
+        }
+        if (activeToastRequest) {
+            await activeToastRequest;
+            if (afterAction) {
+                await loadToasts();
+            }
+            return;
+        }
+        activeToastRequest = post(toastRegion.dataset.toastUrl, {_token: toastRegion.dataset.toastToken})
+            .then(async (response) => {
+                if (response.ok) {
+                    toastQueue.push(...await response.json());
+                    showNextToast();
+                }
+            })
+            .catch(() => {})
+            .finally(() => { activeToastRequest = undefined; });
+        await activeToastRequest;
+    };
+
+    const reportAction = async (parameters) => {
+        try {
+            const response = await post(toastRegion.dataset.eventUrl, parameters);
+            if (response.ok) {
+                await loadToasts(true);
+            }
+        } catch {
+            // Clipboard and installation are independent of achievements.
+        }
+    };
+
+    const reportInstallation = () => reportAction({event: 'pwa-installed', _token: toastRegion.dataset.pwaToken});
+    window.addEventListener('achievement:browser-action', (event) => reportAction(event.detail));
+    window.addEventListener('achievement:pwa-installed', reportInstallation);
+    if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) {
+        reportInstallation();
+    } else {
+        loadToasts();
+    }
+    window.addEventListener('focus', () => loadToasts());
+    const checkAfterDownload = () => {
+        if (toastRegion.dataset.toastUrl) {
+            [750, 2500, 6000].forEach((delay) => window.setTimeout(() => loadToasts(), delay));
+        }
+    };
+    document.addEventListener('click', (event) => {
+        if (event.target.closest('a[data-achievement-export]')) {
+            checkAfterDownload();
+        }
+    });
+    document.addEventListener('submit', (event) => {
+        if (event.target.matches('form[data-achievement-export]')) {
+            checkAfterDownload();
+        }
+    });
+})();

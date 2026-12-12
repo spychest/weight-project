@@ -32,6 +32,7 @@
     });
 
     window.addEventListener('appinstalled', () => {
+        window.dispatchEvent(new Event('achievement:pwa-installed'));
         if (installStatus) {
             installStatus.textContent = 'L’application est installée sur cet appareil.';
         }

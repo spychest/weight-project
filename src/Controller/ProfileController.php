@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Profile;
 use App\Entity\User;
 use App\Form\ProfileType;
+use App\Service\Achievement\AchievementService;
 use App\Service\CurrentUserProfileProvider;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -22,6 +23,7 @@ class ProfileController extends AbstractController
         Request $request,
         EntityManagerInterface $entityManager,
         SluggerInterface $slugger,
+        AchievementService $achievementService,
     ): Response {
         $authenticatedUser = $this->getUser();
         if (!$authenticatedUser instanceof User) {
@@ -47,7 +49,9 @@ class ProfileController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $this->saveUploadedAvatar($profile, $form->get('avatar')->getData(), $slugger);
             $entityManager->persist($profile);
-            $entityManager->flush();
+            $achievementService->save($authenticatedUser, $achievementService->profileConditions(
+                $profile, false, $profile->getAvatarFilename() !== null, false,
+            ));
 
             return $this->redirectToRoute('app_dashboard');
         }
@@ -65,8 +69,11 @@ class ProfileController extends AbstractController
         CurrentUserProfileProvider $currentUserProfileProvider,
         EntityManagerInterface $entityManager,
         SluggerInterface $slugger,
+        AchievementService $achievementService,
     ): Response {
         $profile = $currentUserProfileProvider->getRequiredProfile();
+        $previousName = $profile->getDisplayName();
+        $previousGoal = [$profile->getStartingWeight(), $profile->getTargetWeight()];
         $form = $this->createForm(ProfileType::class, $profile);
         $form->handleRequest($request);
 
@@ -76,7 +83,12 @@ class ProfileController extends AbstractController
                 (bool) $form->get('removeAvatar')->getData(),
             );
             $this->saveUploadedAvatar($profile, $form->get('avatar')->getData(), $slugger);
-            $entityManager->flush();
+            $achievementService->save($profile->getUser(), $achievementService->profileConditions(
+                $profile,
+                $previousName !== $profile->getDisplayName(),
+                $form->get('avatar')->getData() instanceof UploadedFile,
+                $previousGoal !== [$profile->getStartingWeight(), $profile->getTargetWeight()],
+            ));
             $this->addFlash('success', 'Ton profil a été mis à jour.');
 
             return $this->redirectToRoute('app_dashboard');

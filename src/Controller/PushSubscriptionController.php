@@ -6,6 +6,7 @@ use App\Entity\PushSubscription;
 use App\Entity\User;
 use App\Repository\PushSubscriptionRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Service\Achievement\AchievementService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -14,7 +15,7 @@ use Symfony\Component\Routing\Attribute\Route;
 final class PushSubscriptionController extends AbstractController
 {
     #[Route('/account/push-subscription', name: 'app_push_subscription_save', methods: ['POST'])]
-    public function save(Request $request, PushSubscriptionRepository $subscriptionRepository, EntityManagerInterface $entityManager): JsonResponse
+    public function save(Request $request, PushSubscriptionRepository $subscriptionRepository, EntityManagerInterface $entityManager, AchievementService $achievementService): JsonResponse
     {
         $user = $this->getAuthenticatedUser();
         $payload = $request->toArray();
@@ -38,7 +39,7 @@ final class PushSubscriptionController extends AbstractController
             ->setAuthenticationToken($authenticationToken)
             ->setContentEncoding('aes128gcm');
         $entityManager->persist($pushSubscription);
-        $entityManager->flush();
+        $achievementService->save($user, $user->isNotificationsEnabled() ? ['reminders'] : []);
 
         return $this->json(['saved' => true]);
     }

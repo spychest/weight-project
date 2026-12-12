@@ -27,6 +27,7 @@ L’application aide à observer ses tendances et à mesurer sa progression dans
 - Interface responsive avec navigation adaptée aux appareils mobiles.
 - Application web installable sur téléphone et ordinateur (PWA), avec écran hors connexion respectueux des données personnelles.
 - Rappels Web Push facultatifs, désactivés par défaut et configurables par fréquence.
+- 51 succès personnels, avec progression, notifications intégrées et réglages de visibilité.
 - Suite de tests automatisés avec génération d’un rapport HTML.
 
 ## Déploiement
@@ -75,6 +76,20 @@ Pour envoyer les rappels arrivés à échéance, exécuter la commande suivante 
 ```bash
 docker compose exec -T --user www-data php-fpm php bin/console project:notifications:send --quiet
 ```
+
+### Mise en service des succès V1
+
+Après le déploiement et les migrations, lancer une fois `docker compose exec -T php-fpm php bin/console project:achievements:initialize --no-interaction`. La commande traite les comptes par lots et peut être relancée sans doublon. Elle n’émet aucun toast.
+
+L’attribution rétroactive exploite les entrées et réglages conservés. Une suppression ancienne, un ancien changement de pseudo, un export, une copie Discord ou une installation sans trace ne peuvent pas être reconstitués. Le mode sombre et l’avatar personnalisé ne sont vérifiables que s’ils sont encore configurés. Quand la date exacte manque, par exemple pour une pesée rétrospective, l’attribution utilise la date de reprise.
+
+L’installation est détectée via `appinstalled` sur les navigateurs qui le prennent en charge, ou au lancement de l’application installée en mode autonome, notamment sur iOS. Un navigateur sans installation ni signal fiable, par exemple Firefox sur ordinateur sans prise en charge PWA, ne peut pas attribuer ce succès. Le même compte peut le débloquer depuis un appareil compatible.
+
+La section des succès d’une sauvegarde est signée pour le compte et l’instance qui l’ont exportée. Pour transférer le reste d’une sauvegarde vers un autre compte, retirer le champ facultatif `achievements` du JSON. Les compteurs et déblocages existants sont fusionnés lors d’une restauration et les anciennes sauvegardes restent acceptées.
+
+Pour ajouter un succès, renseigner un identifiant stable, sa condition, son seuil, ses libellés, sa catégorie et son ordre dans `resources/achievements/catalog.json`. Réutiliser une condition existante ou la relier à une action dans le moteur. Pour remplacer un badge, déposer l’illustration locale et ajuster son champ `illustration` dans le catalogue. Le rendu accepte aussi un WebP.
+
+Les tests d’intégration du lot utilisent une base dédiée avec `APP_ENV=test` et `TEST_TOKEN=_achievements_v1`. Créer cette base avec les droits du compte de test et exécuter les migrations avant de lancer PHPUnit avec ce même jeton.
 
 ## Fonctionnalités envisagées
 
