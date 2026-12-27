@@ -28,6 +28,11 @@ final class AccountTabsTest extends WebTestCase
             self::assertSame(['general', 'preferences', 'security', 'data'], $crawler->filter('[data-account-tab]')->extract(['data-account-tab']));
             self::assertSelectorExists('[data-account-panel="general"]:not([hidden])');
             self::assertSelectorNotExists('#account-delete-dialog[open]');
+            self::assertSelectorTextContains('#account-panel-general #about-weight-project', self::getContainer()->get(\App\Service\ReleaseHistory::class)->currentVersion());
+            $client->click($crawler->filter('#about-weight-project a')->link());
+            self::assertResponseIsSuccessful();
+            self::assertSelectorTextContains('h1', 'Historique des versions');
+            self::assertSelectorExists('a[href="/account#about-weight-project"]');
 
             $crawler = $client->request('GET', '/account?tab=preferences');
             self::assertSelectorExists('[data-account-panel="preferences"]:not([hidden])');

@@ -1,0 +1,20 @@
+[
+    {
+        "version": "1.0.0",
+        "publishedAt": null,
+        "title": "Première version de Weight Project",
+        "summary": "Retrouve au même endroit ton suivi personnel, tes habitudes et les recettes de la communauté.",
+        "changes": {
+            "features": [
+                "Journal personnel pour noter tes pesées, repas, boissons, périodes de sommeil, activités physiques et bilans quotidiens. Enregistre tes repas habituels en favoris pour les retrouver au moment de la saisie.",
+                "Tableau de bord et graphiques pour suivre ton évolution, avec un objectif de poids, des jalons validés automatiquement à la saisie d’une pesée et des motivations personnelles à classer. Les dates affichées pour l’objectif et les jalons sont des projections indicatives.",
+                "Rapports de suivi avec export JSON et synthèse pondérale PDF comprenant l’historique des pesées, les tendances et les IMC de départ et actuel.",
+                "Recettes partagées avec photos, portions, ingrédients, étapes et astuces. Recherche par ingrédients, régime alimentaire, auteur ou date, téléchargement PDF et copie au format Discord.",
+                "Liste de courses modifiable à partir de recettes ou d’ajouts manuels, avec ajustement des quantités, regroupement des ingrédients, classement par rayon et export PDF.",
+                "Compte par e-mail ou via Google, profil personnalisable et réglages organisés en quatre onglets. Sauvegarde et restauration des données de suivi en JSON.",
+                "Parcours facultatif « Mes premiers pas » et 52 succès personnels avec des options de visibilité et de notification.",
+                "Interface adaptée aux petits écrans et mode sombre. Installation de l’application et rappels facultatifs sur les appareils compatibles."
+            ]
+        }
+    }
+]

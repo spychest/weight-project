@@ -77,6 +77,14 @@
         </div>
         <a class="account-delete-button" href="{{ path('app_account', {delete: 1}) }}#danger-zone" data-inline-form-dialog="account-delete-dialog" aria-haspopup="dialog">Supprimer mon compte</a>
     </section>
+    <section id="about-weight-project" class="account-settings-card">
+        <div class="account-settings-introduction">
+            <h2>À propos de Weight Project</h2>
+            <p>Version de l’application <strong>{{ currentVersion }}</strong></p>
+            <p>Découvre les nouveautés, améliorations et corrections apportées à Weight Project.</p>
+        </div>
+        <a class="dashboard-button dashboard-button-secondary" href="{{ path('app_release_history') }}">Historique des versions</a>
+    </section>
     </div>
 
     <div id="account-panel-preferences" data-account-panel="preferences" {% if activeTab != 'preferences' %}hidden{% endif %}>

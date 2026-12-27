@@ -6,6 +6,7 @@ use App\Entity\User;
 use App\Service\Achievement\AchievementService;
 use App\Service\Achievement\AchievementBackup;
 use App\Service\Discovery\DiscoveryGuide;
+use App\Service\ReleaseHistory;
 use App\Form\ChangeEmailType;
 use App\Form\ChangePasswordType;
 use App\Form\DeleteAccountType;
@@ -31,7 +32,7 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 final class AccountController extends AbstractController
 {
     #[Route('/account', name: 'app_account')]
-    public function index(Request $request, UserPasswordHasherInterface $passwordHasher, UserRepository $userRepository, EntityManagerInterface $entityManager, TokenStorageInterface $tokenStorage, CurrentUserProfileProvider $currentUserProfileProvider, ProfileDataBackupService $profileDataBackupService, WebPushNotificationSender $webPushNotificationSender, AchievementService $achievementService, DiscoveryGuide $discoveryGuide): Response
+    public function index(Request $request, UserPasswordHasherInterface $passwordHasher, UserRepository $userRepository, EntityManagerInterface $entityManager, TokenStorageInterface $tokenStorage, CurrentUserProfileProvider $currentUserProfileProvider, ProfileDataBackupService $profileDataBackupService, WebPushNotificationSender $webPushNotificationSender, AchievementService $achievementService, DiscoveryGuide $discoveryGuide, ReleaseHistory $releaseHistory): Response
     {
         $authenticatedUser = $this->getUser();
 
@@ -207,6 +208,7 @@ final class AccountController extends AbstractController
 
         return $this->render('account/index.html.twig', [
             'activeTab' => $activeTab,
+            'currentVersion' => $releaseHistory->currentVersion(),
             'openDeleteDialog' => $deleteAccountForm->isSubmitted() || $request->query->getBoolean('delete'),
             'accountHasPassword' => $accountHasPassword,
             'account' => $authenticatedUser,

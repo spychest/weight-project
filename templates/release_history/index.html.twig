@@ -1,0 +1,45 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Historique des versions{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('css/release-history.css') }}?v=1">
+{% endblock %}
+
+{% block body %}
+    <main class="account-page release-history">
+        <header class="account-header">
+            {% if app.user %}
+                <a class="dashboard-button dashboard-button-secondary" href="{{ path('app_account') }}#about-weight-project"><span aria-hidden="true">←</span> Retour à mon compte</a>
+            {% endif %}
+            <h1>Historique des versions</h1>
+            <p>Retrouve les nouveautés, améliorations et corrections de Weight Project, de la version la plus récente à la plus ancienne.</p>
+        </header>
+        {% for release in releases %}
+            <article class="account-settings-card" aria-labelledby="version-{{ loop.index }}">
+                <header class="account-settings-introduction">
+                    <h2 id="version-{{ loop.index }}">Version {{ release.version }}{% if release.title is defined %} · {{ release.title }}{% endif %}</h2>
+                    <p>
+                        {% if release.version == currentVersion %}<strong>Version actuelle</strong> · {% endif %}
+                        {% if release.publishedAt %}
+                            <time datetime="{{ release.publishedAt }}">{{ release.publishedAt|date('d/m/Y', false) }}</time>
+                        {% else %}
+                            Date de publication à confirmer
+                        {% endif %}
+                    </p>
+                </header>
+                {% if release.summary is defined %}<p>{{ release.summary }}</p>{% endif %}
+                {% for key, label in categories %}
+                    {% if release.changes[key] is defined %}
+                        <section>
+                            <h3>{{ label }}</h3>
+                            <ul class="release-history-changes">
+                                {% for change in release.changes[key] %}<li>{{ change }}</li>{% endfor %}
+                            </ul>
+                        </section>
+                    {% endif %}
+                {% endfor %}
+            </article>
+        {% endfor %}
+    </main>
+{% endblock %}

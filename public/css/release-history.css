@@ -1,0 +1,10 @@
+.release-history {
+    overflow-wrap: anywhere;
+}
+
+.release-history .release-history-changes {
+    display: grid;
+    gap: .55rem;
+    color: var(--color-text-primary);
+    line-height: 1.5;
+}
