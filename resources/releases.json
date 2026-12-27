@@ -1,7 +1,21 @@
 [
     {
+        "version": "1.1.0",
+        "publishedAt": "2026-12-27",
+        "title": "Historique des versions",
+        "summary": "Consulte l'historique des versions de Weight Project pour retrouver les nouveautés, améliorations et corrections apportées à l'application au fil de son évolution.",
+        "changes": {
+            "features": [
+                "Ajout d'une page publique permettant de consulter l'historique des versions de Weight Project.",
+                "Ajout d'une section « À propos de Weight Project » dans l'onglet Général de Mon compte.",
+                "Affichage du numéro de version actuel de l'application.",
+                "Accès direct à l'historique des versions depuis Mon compte."
+            ]
+        }
+    },
+    {
         "version": "1.0.0",
-        "publishedAt": null,
+        "publishedAt": "2026-12-27",
         "title": "Première version de Weight Project",
         "summary": "Retrouve au même endroit ton suivi personnel, tes habitudes et les recettes de la communauté.",
         "changes": {

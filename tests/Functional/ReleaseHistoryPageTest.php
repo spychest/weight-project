@@ -45,7 +45,7 @@ final class ReleaseHistoryPageTest extends WebTestCase
         self::assertIsString($fixture);
         try {
             file_put_contents($fixture, json_encode([
-                ['version' => '1.0.0', 'publishedAt' => '2024-01-15'],
+                ['version' => '1.0.0', 'publishedAt' => '2024-02-29'],
                 ['version' => '1.1.0', 'publishedAt' => '2024-02-29', 'title' => 'Titre exemple', 'summary' => 'Résumé exemple',
                     'changes' => ['fixes' => ['Correction exemple'], 'features' => []]],
             ], JSON_THROW_ON_ERROR));
@@ -60,7 +60,11 @@ final class ReleaseHistoryPageTest extends WebTestCase
             self::assertStringContainsString('Résumé exemple', $latest->text());
             self::assertSame(['Corrections'], $latest->filter('h3')->extract(['_text']));
             self::assertStringContainsString('Correction exemple', $latest->filter('li')->text());
-            self::assertCount(0, $crawler->filter('article')->last()->filter('section'));
+            $previous = $crawler->filter('article')->last();
+            self::assertStringContainsString('1.0.0', $previous->filter('h2')->text());
+            self::assertStringNotContainsString('Version actuelle', $previous->filter('header')->text());
+            self::assertSame('29/02/2024', $previous->filter('time')->text());
+            self::assertCount(0, $previous->filter('section'));
         } finally {
             unlink($fixture);
         }
