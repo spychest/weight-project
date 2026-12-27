@@ -10,7 +10,7 @@
     <main class="account-page release-history">
         <header class="account-header">
             {% if app.user %}
-                <a class="dashboard-button dashboard-button-secondary" href="{{ path('app_account') }}#about-weight-project"><span aria-hidden="true">←</span> Retour à mon compte</a>
+                <a class="dashboard-button dashboard-button-secondary" href="{{ path('app_account', {tab: 'application'}) }}#about-weight-project"><span aria-hidden="true">←</span> Retour à mon compte</a>
             {% endif %}
             <h1>Historique des versions</h1>
             <p>Retrouve les nouveautés, améliorations et corrections de Weight Project, de la version la plus récente à la plus ancienne.</p>

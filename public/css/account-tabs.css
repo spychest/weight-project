@@ -4,7 +4,7 @@
 }
 .account-tabs {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(max-content, 1fr));
     gap: .3rem;
     padding: .3rem;
     margin-bottom: 1rem;
@@ -16,7 +16,8 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    flex-wrap: wrap;
+    box-sizing: border-box;
+    min-height: 44px;
     gap: .25rem .4rem;
     padding: .65rem .12rem;
     border: 1px solid transparent;
@@ -25,8 +26,9 @@
     text-align: center;
     text-decoration: none;
     font-weight: 600;
-    overflow-wrap: anywhere;
+    white-space: nowrap;
 }
+.account-tab-icon, .account-tab-label { line-height: 1; }
 .account-tab[aria-selected="true"],
 .account-tab[aria-current="page"] {
     background: var(--color-white);
@@ -73,9 +75,8 @@
 }
 [data-account-page] [hidden] { display: none !important; }
 [data-achievement-navigation][hidden] { display: none !important; }
-@media (max-width: 470px) {
+@media (max-width: 600px) {
     .account-tabs {
-        grid-template-columns: repeat(4, minmax(max-content, 1fr));
         gap: 2px;
         padding: 3px;
     }
@@ -85,7 +86,6 @@
         grid-template-rows: 1rem 1rem;
         place-content: center;
         place-items: center;
-        box-sizing: border-box;
         min-height: 48px;
         gap: 2px;
         padding: 4px 2px;
@@ -94,5 +94,4 @@
     }
 
     .account-tab-icon { font-size: 1rem; }
-    .account-tab-label { white-space: nowrap; overflow-wrap: normal; }
 }

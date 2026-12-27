@@ -46,7 +46,7 @@ final class AccountController extends AbstractController
 
         $accountHasPassword = $authenticatedUser->getPassword() !== null;
         $activeTab = $request->query->getString('tab');
-        if (!in_array($activeTab, ['general', 'preferences', 'security', 'data'], true)) {
+        if (!in_array($activeTab, ['general', 'preferences', 'security', 'data', 'application'], true)) {
             $activeTab = 'general';
         }
         $preferencesUrl = $this->generateUrl('app_account', ['tab' => 'preferences']);

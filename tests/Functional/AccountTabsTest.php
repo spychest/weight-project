@@ -8,6 +8,7 @@ use App\Entity\User;
 use App\Entity\UserIdentity;
 use App\Entity\Profile;
 use App\Kernel;
+use App\Service\ReleaseHistory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -25,14 +26,9 @@ final class AccountTabsTest extends WebTestCase
         try {
             $crawler = $client->request('GET', '/account');
             self::assertResponseIsSuccessful();
-            self::assertSame(['general', 'preferences', 'security', 'data'], $crawler->filter('[data-account-tab]')->extract(['data-account-tab']));
+            self::assertSame(['general', 'preferences', 'security', 'data', 'application'], $crawler->filter('[data-account-tab]')->extract(['data-account-tab']));
             self::assertSelectorExists('[data-account-panel="general"]:not([hidden])');
             self::assertSelectorNotExists('#account-delete-dialog[open]');
-            self::assertSelectorTextContains('#account-panel-general #about-weight-project', self::getContainer()->get(\App\Service\ReleaseHistory::class)->currentVersion());
-            $client->click($crawler->filter('#about-weight-project a')->link());
-            self::assertResponseIsSuccessful();
-            self::assertSelectorTextContains('h1', 'Historique des versions');
-            self::assertSelectorExists('a[href="/account#about-weight-project"]');
 
             $crawler = $client->request('GET', '/account?tab=preferences');
             self::assertSelectorExists('[data-account-panel="preferences"]:not([hidden])');
@@ -61,6 +57,41 @@ final class AccountTabsTest extends WebTestCase
             self::assertSelectorExists('[data-achievement-navigation][hidden]');
             $client->submit($crawler->filter('#discovery-settings form')->form());
             self::assertResponseRedirects('/account?tab=preferences#discovery-settings');
+        } finally {
+            $manager->getConnection()->delete('app_user', ['id' => $userId]);
+        }
+    }
+
+    public function testApplicationTabShowsVersionAndSupportsDirectNavigation(): void
+    {
+        [$client, $manager, $userId] = $this->account();
+        try {
+            $crawler = $client->request('GET', '/account');
+            self::assertSelectorNotExists('#account-panel-general #about-weight-project');
+            self::assertSelectorExists('#account-panel-general > #danger-zone:last-child');
+            self::assertSelectorExists('#account-panel-application[hidden]');
+            $applicationTab = $crawler->filter('#account-tab-application');
+            self::assertSame('/account?tab=application', $applicationTab->attr('href'));
+
+            $client->click($applicationTab->link());
+            self::assertResponseIsSuccessful();
+            self::assertSelectorExists('#account-tab-application[aria-current="page"]');
+            self::assertSelectorExists('#account-panel-application:not([hidden])');
+            self::assertSelectorExists('#account-panel-general[hidden]');
+            self::assertSelectorTextSame('#account-panel-application #about-weight-project strong', self::getContainer()->get(ReleaseHistory::class)->currentVersion());
+
+            $crawler = $client->reload();
+            self::assertSelectorExists('#account-tab-application[aria-current="page"]');
+            self::assertSelectorExists('#account-panel-application:not([hidden])');
+            self::assertCount(1, $crawler->filter('#about-weight-project'));
+            self::assertSelectorExists('#account-panel-application a[href="/versions"]');
+            $crawler = $client->click($crawler->filter('#about-weight-project a')->link());
+            self::assertResponseIsSuccessful();
+            self::assertSelectorTextContains('h1', 'Historique des versions');
+            self::assertSelectorExists('a[href="/account?tab=application#about-weight-project"]');
+            $client->click($crawler->selectLink('Retour à mon compte')->link());
+            self::assertResponseIsSuccessful();
+            self::assertSelectorExists('#account-panel-application:not([hidden])');
         } finally {
             $manager->getConnection()->delete('app_user', ['id' => $userId]);
         }

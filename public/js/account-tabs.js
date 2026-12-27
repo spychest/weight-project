@@ -13,7 +13,7 @@
         'achievement-settings': 'preferences', 'discovery-settings': 'preferences',
         'application-settings': 'preferences', 'email-settings': 'security',
         'password-settings': 'security', 'profile-data': 'data', 'restore-data': 'data',
-        'danger-zone': 'general',
+        'danger-zone': 'general', 'about-weight-project': 'application',
     };
 
     page.querySelector('[data-account-tabs]').setAttribute('role', 'tablist');
