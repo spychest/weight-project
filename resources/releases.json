@@ -1,5 +1,16 @@
 [
     {
+        "version": "1.1.1",
+        "publishedAt": "2026-12-27",
+        "title": "Réorganisation de Mon compte",
+        "changes": {
+            "improvements": [
+                "Ajout d'un onglet « Application » dans Mon compte.",
+                "Déplacement des informations relatives à Weight Project et de l'accès à l'historique des versions vers ce nouvel onglet, afin de mieux distinguer les informations de l'application de celles du compte utilisateur."
+            ]
+        }
+    },
+    {
         "version": "1.1.0",
         "publishedAt": "2026-12-27",
         "title": "Historique des versions",
