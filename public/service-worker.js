@@ -1,9 +1,9 @@
-const CACHE_NAME = 'weight-project-shell-v13';
+const CACHE_NAME = 'weight-project-shell-v14';
 const STATIC_ASSETS = [
     '/offline.html',
     '/favicon.svg',
     '/manifest.webmanifest',
-    '/css/style.css?v=20261228-1'
+    '/css/style.css?v=20261228-2'
 ];
 
 self.addEventListener('install', (event) => {
