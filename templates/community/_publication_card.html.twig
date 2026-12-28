@@ -1,4 +1,6 @@
 <article class="account-settings-card community-publication" data-community-publication="{{ publication.id }}" tabindex="-1">
+    {% set typeLabels = {recipe: 'Recette', milestone: 'Objectif intermédiaire', final_goal: 'Objectif final', achievement: 'Succès'} %}
+    {% set publicationUrl = path('app_community_publication_show', {id: publication.id, format: 'html'}) %}
     <header class="community-publication-header">
         {% set avatar %}
             <span class="community-avatar">
@@ -8,38 +10,58 @@
                 {% endif %}
             </span>
         {% endset %}
-        <a class="community-author" href="{{ path('app_community_profile', {id: publication.authorId}) }}">{{ avatar }} <strong>{{ publication.authorName }}</strong></a>
-        {% if publication.date %}
-            <time datetime="{{ publication.date|date('c') }}">{{ publication.date|date('d/m/Y à H:i') }}</time>
-        {% endif %}
+        <div class="community-publication-byline">
+            <a class="community-author" href="{{ path('app_community_profile', {id: publication.authorId}) }}">
+                {{ avatar }}
+                <strong>{{ publication.authorName }}</strong>
+            </a>
+            {% if publication.date %}
+                <time datetime="{{ publication.date|date('c') }}">
+                    {% if returnTo and publication.recipe is defined %}<a href="{{ publicationUrl }}">{% endif %}
+                    {{ publication.date|date('d/m/Y à H:i') }}
+                    {% if returnTo and publication.recipe is defined %}</a>{% endif %}
+                </time>
+            {% endif %}
+        </div>
+        <details class="community-publication-menu" data-community-menu>
+            <summary aria-label="Actions de la publication">
+                {% include 'community/_icon.html.twig' with {icon: 'more'} only %}
+            </summary>
+            <div class="community-publication-menu-panel">
+                {% if publication.canWithdraw %}
+                    <details>
+                        <summary>Retirer la publication</summary>
+                        <p>Le retrait est définitif.{% if publication.recipe is defined %} La recette restera dans le catalogue.{% endif %}</p>
+                        <form method="post" action="{{ path('app_community_publication_withdraw', {id: publication.id, format: 'html', returnTo: returnTo}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('community-withdraw-' ~ app.user.id ~ '-' ~ publication.id) }}">
+                            <button class="dashboard-button dashboard-button-danger" name="confirmed" value="1">Confirmer le retrait</button>
+                        </form>
+                    </details>
+                {% else %}
+                    {% include 'community/_block_member.html.twig' with {memberId: publication.authorId, memberName: publication.authorName} only %}
+                    {% include 'community/_report.html.twig' with {targetType: 'publication', targetId: publication.id} only %}
+                {% endif %}
+            </div>
+        </details>
+        <p class="community-publication-type">
+            {% include 'community/_icon.html.twig' with {icon: publication.type} only %} {{ typeLabels[publication.type] }}
+        </p>
     </header>
-    {% if publication.illustration is defined %}<img src="{{ asset(publication.illustration) }}" width="64" height="64" alt="" loading="lazy">{% endif %}
-    <h2>
-        {% if returnTo %}
-            <a href="{{ path('app_community_publication_show', {id: publication.id, format: 'html'}) }}">{{ publication.label }}</a>
-        {% else %}
-            {{ publication.label }}
-        {% endif %}
-    </h2>
     {% if publication.recipe is defined %}
-        {% include 'recipe/_card.html.twig' with {recipe: publication.recipe, communityCard: true} only %}
+        {% include 'community/_recipe_content.html.twig' with {recipe: publication.recipe} only %}
+    {% else %}
+        <div class="community-accomplishment">
+            {% if publication.illustration is defined %}
+                <img src="{{ asset(publication.illustration) }}" width="64" height="64" alt="" loading="lazy">
+            {% else %}
+                <span class="community-accomplishment-symbol">{% include 'community/_icon.html.twig' with {icon: publication.type} only %}</span>
+            {% endif %}
+            <h2>{% if returnTo %}<a href="{{ publicationUrl }}">{{ publication.label }}</a>{% else %}{{ publication.label }}{% endif %}</h2>
+        </div>
     {% endif %}
     <footer class="community-publication-footer">
         <div data-community-reactions>
             {% include 'community/_reaction_controls.html.twig' with {id: publication.id, canReact: not publication.canWithdraw, summary: publication.reactions} only %}
         </div>
-        {% if publication.canWithdraw %}
-            <details>
-                <summary>Retirer la publication</summary>
-                <p>Le retrait est définitif.{% if publication.recipe is defined %} La recette restera dans le catalogue.{% endif %}</p>
-                <form method="post" action="{{ path('app_community_publication_withdraw', {id: publication.id, format: 'html', returnTo: returnTo}) }}">
-                    <input type="hidden" name="_token" value="{{ csrf_token('community-withdraw-' ~ app.user.id ~ '-' ~ publication.id) }}">
-                    <button class="dashboard-button dashboard-button-danger" name="confirmed" value="1">Confirmer le retrait</button>
-                </form>
-            </details>
-        {% else %}
-            {% include 'community/_block_member.html.twig' with {memberId: publication.authorId, memberName: publication.authorName} only %}
-            {% include 'community/_report.html.twig' with {targetType: 'publication', targetId: publication.id} only %}
-        {% endif %}
     </footer>
 </article>

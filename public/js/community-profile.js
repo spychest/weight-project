@@ -23,6 +23,24 @@
     prepareAvatars(profile);
     profile.addEventListener('community:reactions-loaded', (event) => prepareAvatars(event.detail));
 
+    const closeMenusOutside = (target) => {
+        profile.querySelectorAll('[data-community-menu][open]').forEach((menu) => {
+            if (!menu.contains(target)) {
+                menu.open = false;
+            }
+        });
+    };
+    document.addEventListener('click', (event) => closeMenusOutside(event.target));
+    document.addEventListener('focusin', (event) => closeMenusOutside(event.target));
+    profile.addEventListener('keydown', (event) => {
+        const menu = event.target.closest('[data-community-menu][open]');
+        if (event.key === 'Escape' && menu) {
+            event.preventDefault();
+            menu.open = false;
+            menu.querySelector('summary').focus();
+        }
+    });
+
     const publications = profile.querySelector('[data-community-publications]');
     if (!publications) {
         return;

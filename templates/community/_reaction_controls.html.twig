@@ -4,7 +4,9 @@
                 aria-pressed="{{ reaction.selected ? 'true' : 'false' }}"
                 data-reaction-type="{{ reaction.type }}" data-reaction-url="{{ path('app_community_reaction_update', {id: id}) }}"
                 {% if canReact %}data-reaction-token="{{ csrf_token('community-reaction-' ~ id) }}"{% else %}disabled{% endif %}>
-            {{ reaction.label }} <span>{{ reaction.count }}</span>
+            {% include 'community/_icon.html.twig' with {icon: reaction.type} only %}
+            <span class="community-reaction-label">{{ reaction.label }}</span>
+            <span class="community-reaction-count">{{ reaction.count }}</span>
         </button>
     {% endfor %}
 </div>

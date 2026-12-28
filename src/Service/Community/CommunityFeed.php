@@ -12,7 +12,7 @@ use App\Repository\CommunityPublicationRepository;
  * @phpstan-import-type PublicationCard from CommunityPublicationProjection
  * @phpstan-import-type RecipeCard from CommunityRecipeSource
  * @phpstan-import-type ReactionSummary from CommunityReactionView
- * @phpstan-type FeedCard array{label: string, recipe?: RecipeCard, illustration?: string, id: int, date: ?\DateTimeImmutable, authorId: int, authorName: string, hasAvatar: bool, canWithdraw: bool, reactions?: ReactionSummary}
+ * @phpstan-type FeedCard array{label: string, recipe?: RecipeCard, illustration?: string, id: int, type: string, date: ?\DateTimeImmutable, authorId: int, authorName: string, hasAvatar: bool, canWithdraw: bool, reactions?: ReactionSummary}
  */
 final readonly class CommunityFeed
 {
@@ -92,6 +92,7 @@ final readonly class CommunityFeed
         return $content + [
             'id' => $publication->getId() ?? throw new \LogicException('Publication non enregistrée.'),
             'date' => $publication->getPublishedAt(),
+            'type' => $publication->getType()->value,
             'authorId' => $author->getId() ?? throw new \LogicException('Auteur non enregistré.'),
             'authorName' => trim($profile?->getDisplayName() ?? '') ?: 'Membre',
             'hasAvatar' => $profile !== null && $this->avatars->hasAvatar($profile),

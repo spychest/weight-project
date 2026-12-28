@@ -1,0 +1,23 @@
+<div class="community-recipe-content">
+    {% if recipe.photoFilename %}
+        <img class="community-recipe-cover" src="{{ asset('uploads/recipes/' ~ recipe.photoFilename) }}" alt="" loading="lazy" decoding="async">
+    {% else %}
+        <span class="community-recipe-cover community-recipe-placeholder" aria-hidden="true">{% include 'community/_icon.html.twig' with {icon: 'recipe'} only %}</span>
+    {% endif %}
+    <div class="community-recipe-description">
+        <h2>{{ recipe.title }}</h2>
+        <ul class="community-recipe-meta">
+            <li>{% include 'community/_icon.html.twig' with {icon: 'portions'} only %} {{ recipe.servings }} portion{{ recipe.servings > 1 ? 's' : '' }}</li>
+            {% if recipe.setupTimeMinutes is not null %}
+                <li>{% include 'community/_icon.html.twig' with {icon: 'clock'} only %} Mise en place · {{ recipe.setupTimeMinutes }} min</li>
+            {% endif %}
+            {% if recipe.preparationTimeMinutes is not null %}
+                <li>{% include 'community/_icon.html.twig' with {icon: 'clock'} only %} Préparation · {{ recipe.preparationTimeMinutes }} min</li>
+            {% endif %}
+        </ul>
+        {% include 'recipe/_dietary_badges.html.twig' with {recipe: recipe, allowKeyboardTooltips: false} only %}
+        <a class="community-recipe-link" href="{{ path('app_recipe_show', {id: recipe.id}) }}">
+            Voir la recette {% include 'community/_icon.html.twig' with {icon: 'arrow'} only %}
+        </a>
+    </div>
+</div>

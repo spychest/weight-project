@@ -64,7 +64,7 @@ final class CommunityReactionTest extends WebTestCase
             foreach (['encourage', 'encourage', 'thank'] as $type) {
                 $setReaction($type, '1');
                 self::assertResponseIsSuccessful();
-                self::assertSelectorTextSame('[data-reaction-type="'.$type.'"][aria-pressed="true"] span', '1');
+                self::assertSelectorTextSame('[data-reaction-type="'.$type.'"][aria-pressed="true"] .community-reaction-count', '1');
             }
             self::assertSelectorTextContains('[data-reaction-details]', 'Membre 01');
             self::assertStringNotContainsString('example.test', (string) $client->getResponse()->getContent());
@@ -80,7 +80,7 @@ final class CommunityReactionTest extends WebTestCase
             self::assertSelectorTextContains('[data-reaction-details]', 'Membre 01, Membre 02, Membre 03 et 20 autres');
             $setReaction('encourage', '0');
             self::assertResponseIsSuccessful();
-            self::assertSelectorTextSame('[data-reaction-type="encourage"][aria-pressed="false"] span', '22');
+            self::assertSelectorTextSame('[data-reaction-type="encourage"][aria-pressed="false"] .community-reaction-count', '22');
             self::assertSelectorTextContains('[data-reaction-details]', 'Membre 02, Membre 03, Membre 04 et 20 autres');
 
             $database->update('app_user', ['community_enabled' => 0], ['id' => $members[2]->getId()]);

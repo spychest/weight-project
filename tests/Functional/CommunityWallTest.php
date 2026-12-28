@@ -81,9 +81,12 @@ final class CommunityWallTest extends WebTestCase
             $page = $client->request('GET', '/community');
             self::assertResponseIsSuccessful();
             self::assertSelectorCount(2, 'nav a[data-community-navigation]');
-            self::assertSelectorCount(4, 'input[name="types[]"][checked]');
+            self::assertSelectorCount(4, 'button.community-filter[aria-pressed="true"]');
+            self::assertSelectorCount(4, '.community-filter svg');
+            self::assertSelectorCount(20, '[data-community-menu]');
             self::assertSame(array_slice($expected, 0, 20), $page->filter('[data-community-publication]')->extract(['data-community-publication']));
             self::assertSelectorCount(1, 'main button[name="confirmed"]');
+            self::assertSelectorExists('[data-community-menu] button[name="confirmed"]');
             self::assertStringNotContainsString('177', $page->filter('main')->text());
             self::assertStringNotContainsString('@example.test', (string) $client->getResponse()->getContent());
             self::assertTrue($client->getResponse()->headers->hasCacheControlDirective('no-store'));
@@ -95,8 +98,11 @@ final class CommunityWallTest extends WebTestCase
             self::assertSame(array_slice($expected, 20), $fragment->filter('[data-community-publication]')->extract(['data-community-publication']));
             self::assertSelectorNotExists('[data-community-load-more]');
 
-            $client->request('GET', '/community?filter=1&types[]=recipe&types[]=achievement');
-            self::assertSelectorCount(2, 'input[name="types[]"][checked]');
+            $page = $client->request('GET', '/community');
+            $client->submit($page->selectButton('Objectifs intermédiaires')->form());
+            self::assertSelectorCount(3, 'button.community-filter[aria-pressed="true"]');
+            $client->submit($client->getCrawler()->selectButton('Objectifs finaux')->form());
+            self::assertSelectorCount(2, 'button.community-filter[aria-pressed="true"]');
             self::assertSelectorCount(11, '[data-community-publication]');
             $page = $client->request('GET', '/community');
             self::assertSelectorCount(11, '[data-community-publication]');
@@ -104,11 +110,11 @@ final class CommunityWallTest extends WebTestCase
             $latest = $insert($accounts[1], 'recipe', 'latest', '2026-07-28 12:00:00');
             $refresh = $client->request('GET', $firstPage);
             self::assertSame($latest, $refresh->filter('[data-community-publication]')->first()->attr('data-community-publication'));
-            self::assertSelectorCount(2, 'input[name="types[]"][checked]');
+            self::assertSelectorCount(2, 'button.community-filter[aria-pressed="true"]');
             $client->request('GET', '/community?filter=1');
             self::assertSelectorTextContains('main', 'Sélectionne au moins un type');
             $client->request('GET', '/community');
-            self::assertSelectorCount(0, 'input[name="types[]"][checked]');
+            self::assertSelectorCount(0, 'button.community-filter[aria-pressed="true"]');
 
             $page = $client->request('GET', '/community?filter=1&types[]=recipe');
             $client->submit($page->selectButton('Confirmer le retrait')->form());

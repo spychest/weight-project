@@ -1,6 +1,7 @@
 {% extends 'base.html.twig' %}
 
 {% block title %}Partager la recette{% endblock %}
+{% block stylesheets %}<link rel="stylesheet" href="{{ asset('css/community.css') }}?v=5">{% endblock %}
 
 {% block body %}
     <main class="account-page">
@@ -9,7 +10,7 @@
             {% if preview.state == 'share' %}<p>Voici ce que les membres verront dans la publication.</p>{% endif %}
         </header>
         {% if preview.state == 'share' %}
-            {% include 'recipe/_card.html.twig' with {recipe: preview.preview.recipe, communityCard: true} only %}
+            {% include 'community/_recipe_content.html.twig' with {recipe: preview.preview.recipe} only %}
             <form method="post" action="{{ path('app_community_publication_confirm', {type: 'recipe', sourceKey: sourceKey, format: 'html'}) }}" class="recipe-page-actions">
                 <input type="hidden" name="_token" value="{{ preview._token }}">
                 <button type="submit" class="dashboard-button dashboard-button-primary" name="confirmed" value="1">Confirmer le partage</button>

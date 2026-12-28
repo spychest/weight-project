@@ -50,10 +50,10 @@ final class CommunityRecipeShareTest extends WebTestCase
             self::assertResponseIsSuccessful();
             $preview = $client->click($detail->selectLink('Partager')->link());
             self::assertResponseIsSuccessful();
-            self::assertSelectorTextSame('.recipe-card h2', 'Recette historique');
+            self::assertSelectorTextSame('.community-recipe-content h2', 'Recette historique');
             self::assertSelectorNotExists('.recipe-card-author');
-            self::assertSelectorTextNotContains('.recipe-card-meta', 'vue');
-            $previewCard = $preview->filter('.recipe-card')->html();
+            self::assertSelectorTextNotContains('.community-recipe-meta', 'vue');
+            $previewCard = $preview->filter('.community-recipe-content')->html();
             $confirm = $preview->selectButton('Confirmer le partage')->form();
             $client->submit($confirm);
             self::assertResponseStatusCodeSame(303);
@@ -61,8 +61,8 @@ final class CommunityRecipeShareTest extends WebTestCase
             self::assertNotNull($publicationUrl);
             $published = $client->followRedirect();
             self::assertResponseIsSuccessful();
-            self::assertSame($previewCard, $published->filter('.recipe-card')->html());
-            self::assertSelectorExists('.recipe-card[href="/recipes/'.$oldId.'"]');
+            self::assertSame($previewCard, $published->filter('.community-recipe-content')->html());
+            self::assertSelectorExists('.community-recipe-link[href="/recipes/'.$oldId.'"]');
             $publishedDate = $published->filter('time')->attr('datetime');
             $client->submit($confirm);
             self::assertResponseRedirects($publicationUrl, 303);
@@ -72,8 +72,8 @@ final class CommunityRecipeShareTest extends WebTestCase
             $connection->insert('community_reaction', ['publication_id' => $publicationId, 'user_id' => $readerId, 'type' => 'thank']);
             $connection->update('recipe', ['title' => 'Recette actualisée', 'servings' => 6], ['id' => $oldId]);
             $published = $client->request('GET', $publicationUrl);
-            self::assertSelectorTextSame('.recipe-card h2', 'Recette actualisée');
-            self::assertSelectorTextContains('.recipe-card-meta', '6 portions');
+            self::assertSelectorTextSame('.community-recipe-content h2', 'Recette actualisée');
+            self::assertSelectorTextContains('.community-recipe-meta', '6 portions');
             self::assertSame($publishedDate, $published->filter('time')->attr('datetime'));
             self::assertSame(1, (int) $connection->fetchOne('SELECT COUNT(*) FROM community_reaction WHERE publication_id = ?', [$publicationId]));
 

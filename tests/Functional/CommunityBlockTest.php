@@ -93,7 +93,7 @@ final class CommunityBlockTest extends WebTestCase
             $client->request('GET', $publicationUrl($secondPublication).'/reactions');
             self::assertResponseStatusCodeSame(404);
             $client->request('GET', $publicationUrl($thirdPublication).'?format=html');
-            self::assertSelectorTextSame('[data-reaction-type="encourage"] span', '1');
+            self::assertSelectorTextSame('[data-reaction-type="encourage"] .community-reaction-count', '1');
             self::assertSelectorTextNotContains('[data-reaction-details]', 'Mélisse');
             $client->request('GET', $publicationUrl($thirdPublication).'/reactions?type=encourage');
             self::assertSelectorTextContains('.community-author', 'Pivoine');
@@ -112,7 +112,7 @@ final class CommunityBlockTest extends WebTestCase
             ]);
             self::assertResponseStatusCodeSame(404);
             $client->request('GET', $publicationUrl($thirdPublication).'?format=html');
-            self::assertSelectorTextSame('[data-reaction-type="encourage"] span', '1');
+            self::assertSelectorTextSame('[data-reaction-type="encourage"] .community-reaction-count', '1');
             self::assertSelectorTextNotContains('[data-reaction-details]', 'Pivoine');
             $client->request('GET', '/account?tab=preferences');
             self::assertSelectorTextContains('#community-blocked-members', 'Aucun utilisateur bloqué');
@@ -123,7 +123,7 @@ final class CommunityBlockTest extends WebTestCase
 
             $client->loginUser($reader);
             $client->request('GET', $publicationUrl($thirdPublication).'?format=html');
-            self::assertSelectorTextSame('[data-reaction-type="encourage"] span', '2');
+            self::assertSelectorTextSame('[data-reaction-type="encourage"] .community-reaction-count', '2');
             $client->request('GET', $publicationUrl($firstPublication).'/reactions');
             self::assertSelectorTextContains('.community-author', 'Mélisse');
 
@@ -141,7 +141,7 @@ final class CommunityBlockTest extends WebTestCase
             self::assertResponseStatusCodeSame(404);
             $unblock($second, 'Pivoine');
             $client->request('GET', $publicationUrl($thirdPublication).'?format=html');
-            self::assertSelectorTextSame('[data-reaction-type="encourage"] span', '2');
+            self::assertSelectorTextSame('[data-reaction-type="encourage"] .community-reaction-count', '2');
             $client->request('GET', $profileUrl($first));
             self::assertResponseIsSuccessful();
             self::assertSame([$reactionDate], $database->fetchFirstColumn('SELECT DISTINCT reacted_at FROM community_reaction WHERE publication_id IN (?, ?, ?)', $publicationIds));
