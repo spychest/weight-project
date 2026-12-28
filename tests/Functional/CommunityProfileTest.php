@@ -200,6 +200,78 @@ final class CommunityProfileTest extends WebTestCase
         }
     }
 
+    public function testCommunityNavigationDisplaysOnlyTheAuthenticatedUsersAvatar(): void
+    {
+        $this->requireCommunityDatabase();
+        $client = self::createClient();
+        $client->disableReboot();
+        $manager = self::getContainer()->get(EntityManagerInterface::class);
+        $connection = $manager->getConnection();
+        $viewer = $this->createAccount($manager, 'Étoile');
+        $member = $this->createAccount($manager, 'Camille');
+        $viewer->setRoles(['ROLE_ADMIN']);
+        $manager->flush();
+        $viewerId = $viewer->getId();
+        $memberId = $member->getId();
+        $source = new CommunityTestSource(CommunityPublicationType::Milestone);
+        $source->owners['navigation-avatar'] = [(int) $memberId];
+        self::getContainer()->set(CommunityPublicationProjection::class, new CommunityPublicationProjection([$source]));
+        $connection->insert('community_publication', ['author_id' => $memberId, 'type' => 'milestone', 'source_key' => 'navigation-avatar',
+            'state' => 'visible', 'published_at' => '2026-07-26 12:00:00']);
+        $publication = $connection->lastInsertId();
+        $filename = 'navigation-test-'.bin2hex(random_bytes(6)).'.png';
+        $directory = dirname(__DIR__, 2).'/public/uploads/profiles';
+        $file = $directory.'/'.$filename;
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLrtAAAAABJRU5ErkJggg==', true);
+        self::assertIsString($png);
+        $identities = ':is(.authenticated-user-identity, .mobile-navigation-identity)';
+
+        try {
+            $client->request('GET', '/account/avatar');
+            self::assertResponseRedirects('/login');
+            $client->loginUser($viewer);
+            if (!is_dir($directory)) {
+                mkdir($directory, 0777, true);
+            }
+            file_put_contents($file, $png);
+            $connection->update('profile', ['avatar_filename' => $filename], ['user_id' => $viewerId]);
+            foreach (['/community', '/community/profile/'.$memberId, '/community/publications/'.$publication.'?format=html', '/notifications', '/admin/community'] as $url) {
+                $client->request('GET', $url);
+                self::assertResponseIsSuccessful();
+                self::assertSelectorCount(2, $identities.' img[src="/account/avatar"][hidden]');
+                self::assertSelectorCount(2, $identities.' .navigation-avatar-fallback');
+                self::assertStringNotContainsString($filename, (string) $client->getResponse()->getContent());
+            }
+            $client->request('GET', '/account/avatar');
+            self::assertResponseIsSuccessful();
+            self::assertSame($png, $client->getResponse()->getContent());
+            self::assertTrue($client->getResponse()->headers->hasCacheControlDirective('no-store'));
+            $client->request('GET', '/account');
+            self::assertSelectorCount(2, $identities.' img[src="/uploads/profiles/'.$filename.'"]');
+
+            $googleUrl = 'https://lh3.googleusercontent.com/navigation-test';
+            $connection->update('profile', ['avatar_filename' => null, 'google_avatar_url' => $googleUrl], ['user_id' => $viewerId]);
+            $connection->update('app_user', ['community_enabled' => 0], ['id' => $viewerId]);
+            $client->request('GET', '/notifications');
+            self::assertSelectorCount(2, $identities.' img[src="/account/avatar"]');
+            self::assertStringNotContainsString($googleUrl, (string) $client->getResponse()->getContent());
+            $connection->update('profile', ['google_avatar_url' => null], ['user_id' => $viewerId]);
+            $client->request('GET', '/notifications');
+            self::assertSelectorNotExists($identities.' img');
+            self::assertSelectorCount(2, $identities.' .navigation-avatar-fallback');
+            self::assertSelectorTextSame('.mobile-navigation-identity .navigation-avatar-fallback', 'É');
+            $client->request('GET', '/account/avatar');
+            self::assertResponseStatusCodeSame(404);
+        } finally {
+            if (is_file($file)) {
+                unlink($file);
+            }
+            foreach ([$viewerId, $memberId] as $accountId) {
+                $connection->delete('app_user', ['id' => $accountId]);
+            }
+        }
+    }
+
     private function createAccount(EntityManagerInterface $manager, string $displayName): User
     {
         $user = (new User())->setEmail('community-profile-'.bin2hex(random_bytes(6)).'@example.test');

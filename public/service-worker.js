@@ -25,6 +25,7 @@ self.addEventListener('fetch', (event) => {
     }
 
     const requestUrl = new URL(event.request.url);
+    const isNavigationAvatar = requestUrl.origin === self.location.origin && requestUrl.pathname === '/account/avatar';
     const isCommunityRequest = requestUrl.origin === self.location.origin
         && /^\/(?:community|notifications|admin\/community)(?:\/|$)/.test(requestUrl.pathname);
 
@@ -42,7 +43,7 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    if (isCommunityRequest) {
+    if (isCommunityRequest || isNavigationAvatar) {
         event.respondWith(fetch(event.request, {cache: 'no-store'}));
         return;
     }

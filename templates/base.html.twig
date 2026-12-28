@@ -12,7 +12,7 @@
         {% if app.user %}
             <meta name="turbo-cache-control" content="no-cache">
             <meta name="turbo-visit-control" content="reload">
-            <script src="{{ asset('js/navigation-privacy.js') }}?v=1"></script>
+            <script src="{{ asset('js/navigation-privacy.js') }}?v=2"></script>
             <link rel="stylesheet" href="{{ asset('css/achievements.css') }}?v=community-1">
             <link rel="stylesheet" href="{{ asset('css/discovery.css') }}?v=20261212-2">
             <script src="{{ asset('js/modal-forms.js') }}?v=account-1" defer></script>
@@ -43,9 +43,19 @@
         {% set navigationAvatarUrl = navigationProfile and navigationProfile.avatarFilename
             ? asset('uploads/profiles/' ~ navigationProfile.avatarFilename)
             : (navigationProfile ? navigationProfile.googleAvatarUrl : null) %}
-        {% if app.request.attributes.get('_route') starts with 'app_community_' %}
-            {% set navigationAvatarUrl = null %}
+        {% set route = app.request.attributes.get('_route') %}
+        {% set usePrivateAvatar = route starts with 'app_community_' or route starts with 'app_admin_community' %}
+        {% if usePrivateAvatar %}
+            {% set navigationAvatarUrl = has_community_avatar(navigationProfile) ? path('app_navigation_avatar') : null %}
         {% endif %}
+        {% set navigationAvatar %}
+            {% if navigationAvatarUrl %}
+                <img src="{{ navigationAvatarUrl }}" alt="" class="navigation-avatar"{% if usePrivateAvatar %} data-private-navigation-avatar hidden{% endif %}>
+            {% endif %}
+            {% if usePrivateAvatar or not navigationAvatarUrl %}
+                <span class="navigation-avatar navigation-avatar-fallback" aria-hidden="true">{{ navigationDisplayName|first|upper }}</span>
+            {% endif %}
+        {% endset %}
         <header class="site-header site-header-authenticated">
             <nav class="site-navigation site-navigation-desktop" aria-label="Navigation principale">
                 <a class="navigation-link" href="{{ path('app_dashboard') }}">Tableau de bord</a>
@@ -67,11 +77,7 @@
                 <a class="navigation-link" href="{{ path('app_community_notifications') }}">{{ notificationLabel }}</a>
                 {% if is_granted('ROLE_ADMIN') %}<a class="navigation-link navigation-link-admin" href="{{ path('app_admin_index') }}">Administration</a>{% endif %}
                 <span class="authenticated-user-identity">
-                    {% if navigationAvatarUrl %}
-                        <img src="{{ navigationAvatarUrl }}" alt="" class="navigation-avatar">
-                    {% else %}
-                        <span class="navigation-avatar navigation-avatar-fallback" aria-hidden="true">{{ navigationDisplayName|first|upper }}</span>
-                    {% endif %}
+                    {{ navigationAvatar }}
                     <span>{{ navigationDisplayName }}</span>
                 </span>
                 <a class="navigation-button navigation-button-logout" href="{{ path('app_logout') }}">Déconnexion</a>
@@ -96,11 +102,7 @@
                     <a href="{{ path('app_community_notifications') }}">{{ notificationLabel }}</a>
                     {% if is_granted('ROLE_ADMIN') %}<a href="{{ path('app_admin_index') }}">Administration</a>{% endif %}
                     <span class="mobile-navigation-identity">
-                        {% if navigationAvatarUrl %}
-                            <img src="{{ navigationAvatarUrl }}" alt="" class="navigation-avatar">
-                        {% else %}
-                            <span class="navigation-avatar navigation-avatar-fallback" aria-hidden="true">{{ navigationDisplayName|first|upper }}</span>
-                        {% endif %}
+                        {{ navigationAvatar }}
                         <span>{{ navigationDisplayName }}</span>
                     </span>
                     <a class="mobile-navigation-logout" href="{{ path('app_logout') }}">Déconnexion</a>
