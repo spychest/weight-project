@@ -12,7 +12,7 @@ use App\Repository\CommunityPublicationRepository;
  * @phpstan-import-type PublicationCard from CommunityPublicationProjection
  * @phpstan-import-type RecipeCard from CommunityRecipeSource
  * @phpstan-import-type ReactionSummary from CommunityReactionView
- * @phpstan-type FeedCard array{label: string, recipe?: RecipeCard, illustration?: string, id: int, type: string, date: ?\DateTimeImmutable, authorId: int, authorName: string, hasAvatar: bool, canWithdraw: bool, reactions?: ReactionSummary}
+ * @phpstan-type FeedCard array{label: string, recipe?: RecipeCard, illustration?: string, description?: string, id: int, type: string, date: ?\DateTimeImmutable, authorId: int, authorName: string, hasAvatar: bool, canWithdraw: bool, reactions?: ReactionSummary}
  */
 final readonly class CommunityFeed
 {

@@ -1,6 +1,7 @@
 {% extends 'base.html.twig' %}
 
 {% block title %}Partager un accomplissement{% endblock %}
+{% block stylesheets %}<link rel="stylesheet" href="{{ asset('css/community.css') }}?v=6">{% endblock %}
 
 {% block body %}
     <main class="account-page">
@@ -8,7 +9,12 @@
         <section class="account-settings-card">
             {% if preview.state == 'share' %}
                 {% if preview.preview.illustration is defined %}<img src="{{ asset(preview.preview.illustration) }}" width="64" height="64" alt="">{% endif %}
-                <p>{{ preview.preview.label }}</p>
+                {% if preview.preview.description is defined %}
+                    <h2>{{ preview.preview.label }}</h2>
+                    <p class="community-achievement-description">{{ preview.preview.description }}</p>
+                {% else %}
+                    <p>{{ preview.preview.label }}</p>
+                {% endif %}
                 <form method="post" action="{{ path('app_community_publication_confirm', {type: publicationType, sourceKey: sourceKey, format: 'html'}) }}">
                     <input type="hidden" name="_token" value="{{ preview._token }}">
                     <button class="dashboard-button dashboard-button-primary" name="confirmed" value="1">Confirmer le partage</button>

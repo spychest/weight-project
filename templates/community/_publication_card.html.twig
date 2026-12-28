@@ -56,7 +56,10 @@
             {% else %}
                 <span class="community-accomplishment-symbol">{% include 'community/_icon.html.twig' with {icon: publication.type} only %}</span>
             {% endif %}
-            <h2>{% if returnTo %}<a href="{{ publicationUrl }}">{{ publication.label }}</a>{% else %}{{ publication.label }}{% endif %}</h2>
+            <div class="community-accomplishment-copy">
+                <h2>{% if returnTo %}<a href="{{ publicationUrl }}">{{ publication.label }}</a>{% else %}{{ publication.label }}{% endif %}</h2>
+                {% if publication.description is defined %}<p class="community-achievement-description">{{ publication.description }}</p>{% endif %}
+            </div>
         </div>
     {% endif %}
     <footer class="community-publication-footer">

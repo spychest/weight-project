@@ -23,15 +23,17 @@ use Symfony\Component\Filesystem\Filesystem;
 
 final class CommunityAchievementShareTest extends WebTestCase
 {
-    public function testTheFiftyTwoReviewedCardsExposeOnlyTheTitleAndImage(): void
+    public function testTheFiftyTwoReviewedCardsExposeOnlyTheApprovedFields(): void
     {
         self::bootKernel();
         $catalog = self::getContainer()->get(AchievementCatalog::class);
         $source = self::getContainer()->get(CommunityAchievementSource::class);
         self::assertCount(52, $catalog->all());
         foreach ($catalog->all() as $id => $definition) {
-            self::assertSame(['label' => $definition['title'], 'illustration' => $definition['illustration']], $source->card($id), $id);
-            self::assertDoesNotMatchRegularExpression('/\d\s*(?:kg|kcal|km|m\/s|%)/iu', $source->card($id)['label'], $id);
+            $description = $id === 'google' ? 'Vous avez configuré une option de connexion.' : $definition['description'];
+            $card = $source->card($id);
+            self::assertSame(['label' => $definition['title'], 'illustration' => $definition['illustration'], 'description' => $description], $card, $id);
+            self::assertDoesNotMatchRegularExpression('/\d\s*(?:kg|kcal|km|m\/s|%)/iu', $card['label'].' '.$card['description'], $id);
         }
         self::assertFalse($source->isInCatalog('ancien-succes'));
         self::assertSame(['label' => 'Succès débloqué', 'illustration' => 'images/achievements/hidden.svg'], $source->card('ancien-succes'));
@@ -82,6 +84,7 @@ final class CommunityAchievementShareTest extends WebTestCase
             $preview = $client->click($page->filter('a[href*="/achievement/registered"]')->link());
             self::assertResponseIsSuccessful();
             self::assertSelectorTextContains('main', 'On commence déjà ?');
+            self::assertSelectorTextSame('.community-achievement-description', 'Vous avez finalisé votre inscription.');
             $confirmation = $preview->selectButton('Confirmer le partage')->form();
             $client->submit($confirmation);
             self::assertResponseStatusCodeSame(303);
@@ -122,6 +125,7 @@ final class CommunityAchievementShareTest extends WebTestCase
 
             $detail = $client->request('GET', '/community/publications/'.$firstPublication.'?format=html');
             self::assertResponseIsSuccessful();
+            self::assertSelectorTextSame('.community-accomplishment h2 + .community-achievement-description', 'Vous avez téléchargé une recette en PDF.');
             $client->submit($detail->selectButton('Confirmer le retrait')->form());
             self::assertResponseRedirects('/mes-succes', 303);
             $client->request('GET', $url.'recipe-pdf');
@@ -140,6 +144,7 @@ final class CommunityAchievementShareTest extends WebTestCase
             $historical = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
             self::assertSame('Succès débloqué', $historical['label']);
             self::assertSame('images/achievements/hidden.svg', $historical['illustration']);
+            self::assertArrayNotHasKey('description', $historical);
         } finally {
             $database->delete('app_user', ['id' => $id]);
         }
@@ -173,7 +178,7 @@ final class CommunityAchievementShareTest extends WebTestCase
                 }
                 $image = $definitions[$key]['illustration'];
                 $filesystem->copy(dirname(__DIR__, 2).'/public/'.$image, $directory.'/public/'.$image);
-                $definitions[$key]['title'] = 'Objectif de 70 kg';
+                $definitions[$key]['description'] = 'Objectif de 70 kg';
             }
             $filesystem->dumpFile($directory.'/resources/achievements/catalog.json', json_encode(array_values($definitions), JSON_THROW_ON_ERROR));
             $filesystem->copy(dirname(__DIR__, 2).'/resources/achievements/community-reviewed.json', $directory.'/resources/achievements/community-reviewed.json');

@@ -12,10 +12,14 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final class CommunityAchievementSource implements CommunityPublicationSource
 {
+    private const COMMUNITY_DESCRIPTIONS = [
+        'google' => 'Vous avez configuré une option de connexion.',
+    ];
+
     /** @var array<string, string>|null */
     private ?array $reviewedDefinitions = null;
 
-    /** @var array<string, array{label: string, illustration: string}|null> */
+    /** @var array<string, array{label: string, illustration: string, description?: string}|null> */
     private array $cards = [];
 
     public function __construct(
@@ -68,7 +72,7 @@ final class CommunityAchievementSource implements CommunityPublicationSource
         return $owners;
     }
 
-    /** @return array{label: string, illustration: string}|null */
+    /** @return array{label: string, illustration: string, description?: string}|null */
     public function card(string $id): ?array
     {
         if (array_key_exists($id, $this->cards)) {
@@ -91,7 +95,11 @@ final class CommunityAchievementSource implements CommunityPublicationSource
         $fingerprint = hash('sha256', $definition['title']."\n".$definition['description']."\n".$illustration."\n".str_replace("\r\n", "\n", $contents));
 
         return $this->cards[$id] = ($reviewed[$id] ?? null) === $fingerprint
-            ? ['label' => $definition['title'], 'illustration' => $illustration]
+            ? [
+                'label' => $definition['title'],
+                'illustration' => $illustration,
+                'description' => self::COMMUNITY_DESCRIPTIONS[$id] ?? $definition['description'],
+            ]
             : null;
     }
 

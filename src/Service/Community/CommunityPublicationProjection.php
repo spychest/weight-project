@@ -11,7 +11,7 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 /**
  * @phpstan-import-type RecipeCard from CommunityRecipeSource
- * @phpstan-type PublicationCard array{label: string, recipe?: RecipeCard, illustration?: string}
+ * @phpstan-type PublicationCard array{label: string, recipe?: RecipeCard, illustration?: string, description?: string}
  */
 final class CommunityPublicationProjection
 {

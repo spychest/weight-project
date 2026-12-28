@@ -101,9 +101,12 @@
 .community-accomplishment-symbol .community-icon { width: 32px; height: 32px; }
 .community-recipe-description { padding: .9rem; }
 .community-recipe-meta { display: flex; flex-wrap: wrap; gap: .4rem .9rem; padding: 0; margin: .55rem 0; list-style: none; font-size: .88rem; }
+.community-recipe-meta li { color: var(--color-text-secondary); }
 .community-recipe-meta .community-icon { width: 17px; height: 17px; }
 .community-recipe-link { margin-top: .45rem; min-height: 44px; font-weight: 700; }
 .community-accomplishment { display: flex; align-items: center; gap: .85rem; padding: .8rem; border-radius: var(--radius-xl); background: var(--color-bg-light); }
+.community-accomplishment-copy { min-width: 0; }
+.community-achievement-description { margin: .35rem 0 0; color: var(--color-text-secondary); font-size: .9rem; line-height: 1.5; overflow-wrap: anywhere; }
 .community-accomplishment img,
 .community-accomplishment-symbol { flex: none; width: 64px; height: 64px; border-radius: var(--radius-xl); }
 .community-publication-footer { margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--color-border); }
