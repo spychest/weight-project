@@ -10,7 +10,10 @@
         <link rel="stylesheet" href="{{ asset('css/style.css') }}?v=20261111-2">
         <script src="{{ asset('js/pwa.js') }}?v=20261212-1" defer></script>
         {% if app.user %}
-            <link rel="stylesheet" href="{{ asset('css/achievements.css') }}?v=20261212-1">
+            <meta name="turbo-cache-control" content="no-cache">
+            <meta name="turbo-visit-control" content="reload">
+            <script src="{{ asset('js/navigation-privacy.js') }}?v=1"></script>
+            <link rel="stylesheet" href="{{ asset('css/achievements.css') }}?v=community-1">
             <link rel="stylesheet" href="{{ asset('css/discovery.css') }}?v=20261212-2">
             <script src="{{ asset('js/modal-forms.js') }}?v=account-1" defer></script>
             <script src="{{ asset('js/recipe-form.js') }}?v=20260925-1" defer></script>
@@ -19,7 +22,7 @@
             <script src="{{ asset('js/shopping-list.js') }}?v=20260924-1" defer></script>
             <script src="{{ asset('js/profile-avatar-preview.js') }}?v=20260924-1" defer></script>
             <script src="{{ asset('js/push-notifications.js') }}?v=account-1" defer></script>
-            <script src="{{ asset('js/achievements.js') }}?v=account-1" defer></script>
+            <script src="{{ asset('js/achievements.js') }}?v=community-1" defer></script>
         {% endif %}
         {% block stylesheets %}
         {% endblock %}
@@ -31,10 +34,18 @@
     <body>
         {% if app.user %}
         {% set navigationProfile = app.user.profile %}
+        {% set canAccessCommunity = can_access_community(app.user) %}
+        {% set unreadNotices = community_unread_notifications(app.user) %}
+        {% set notificationLabel %}Notifications{% if unreadNotices %} <span aria-label="{{ unreadNotices }} non lues">({{ unreadNotices }})</span>{% endif %}{% endset %}
+        {% set renderCommunityLink = canAccessCommunity or app.request.attributes.get('_route') == 'app_account' %}
+        {% if renderCommunityLink %}{% set communityIcon %}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3"/><path d="M3 19v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 5a3 3 0 0 1 0 6m2 3a4 4 0 0 1 3 4v1"/></svg>{% endset %}{% endif %}
         {% set navigationDisplayName = navigationProfile ? navigationProfile.displayName : 'Nouveau membre' %}
         {% set navigationAvatarUrl = navigationProfile and navigationProfile.avatarFilename
             ? asset('uploads/profiles/' ~ navigationProfile.avatarFilename)
             : (navigationProfile ? navigationProfile.googleAvatarUrl : null) %}
+        {% if app.request.attributes.get('_route') starts with 'app_community_' %}
+            {% set navigationAvatarUrl = null %}
+        {% endif %}
         <header class="site-header site-header-authenticated">
             <nav class="site-navigation site-navigation-desktop" aria-label="Navigation principale">
                 <a class="navigation-link" href="{{ path('app_dashboard') }}">Tableau de bord</a>
@@ -52,6 +63,8 @@
                 {% endif %}
                 {% if app.user.achievementMode != 'hidden' or app.request.attributes.get('_route') == 'app_account' %}<a class="navigation-link" href="{{ path('app_achievements') }}" data-achievement-navigation {% if app.user.achievementMode == 'hidden' %}hidden{% endif %}>Mes succès</a>{% endif %}
                 <a class="navigation-link" href="{{ path('app_account') }}">Mon compte</a>
+                {% if renderCommunityLink %}<a class="navigation-link" href="{{ path('app_community_wall') }}" data-community-navigation{% if not canAccessCommunity %} hidden{% endif %}>{{ communityIcon }} Communauté</a>{% endif %}
+                <a class="navigation-link" href="{{ path('app_community_notifications') }}">{{ notificationLabel }}</a>
                 {% if is_granted('ROLE_ADMIN') %}<a class="navigation-link navigation-link-admin" href="{{ path('app_admin_index') }}">Administration</a>{% endif %}
                 <span class="authenticated-user-identity">
                     {% if navigationAvatarUrl %}
@@ -79,6 +92,8 @@
                     {% endif %}
                     {% if app.user.achievementMode != 'hidden' or app.request.attributes.get('_route') == 'app_account' %}<a href="{{ path('app_achievements') }}" data-achievement-navigation {% if app.user.achievementMode == 'hidden' %}hidden{% endif %}>Mes succès</a>{% endif %}
                     <a href="{{ path('app_account') }}">Mon compte</a>
+                    {% if renderCommunityLink %}<a href="{{ path('app_community_wall') }}" data-community-navigation{% if not canAccessCommunity %} hidden{% endif %}>{{ communityIcon }} Communauté</a>{% endif %}
+                    <a href="{{ path('app_community_notifications') }}">{{ notificationLabel }}</a>
                     {% if is_granted('ROLE_ADMIN') %}<a href="{{ path('app_admin_index') }}">Administration</a>{% endif %}
                     <span class="mobile-navigation-identity">
                         {% if navigationAvatarUrl %}

@@ -1,0 +1,24 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Objectifs atteints{% endblock %}
+
+{% block body %}
+    <main class="account-page">
+        <header class="account-header"><h1>Objectifs atteints</h1></header>
+        {% for goal in goals %}
+            <section class="account-settings-card">
+                <h2>{{ goal.label }}</h2>
+                <p>{{ goal.target }} kg · {{ goal.date|date('d/m/Y') }}</p>
+                {% if goal.share.state == 'share' %}
+                    <a class="dashboard-button dashboard-button-secondary" href="{{ path('app_community_publication_preview', {type: goal.type, sourceKey: goal.key, format: 'html'}) }}">Partager</a>
+                {% elseif goal.share.state == 'view' %}
+                    <a class="dashboard-button dashboard-button-secondary" href="{{ path('app_community_publication_show', {id: goal.share.publicationId, format: 'html'}) }}">Voir la publication</a>
+                {% elseif goal.share.state == 'already_shared' %}
+                    <span class="dashboard-button dashboard-button-secondary" aria-disabled="true">Déjà partagé</span>
+                {% endif %}
+            </section>
+        {% else %}
+            <p>Aucun objectif atteint à afficher.</p>
+        {% endfor %}
+    </main>
+{% endblock %}

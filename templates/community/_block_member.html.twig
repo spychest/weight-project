@@ -1,0 +1,8 @@
+<details class="community-block-action">
+    <summary>Bloquer cet utilisateur</summary>
+    <p>Après le blocage de {{ memberName }}, vos profils, publications et réactions seront masqués l’un pour l’autre dans la communauté. Tu pourras lever ce blocage depuis les préférences de ton compte.</p>
+    <form method="post" action="{{ path('app_community_block', {id: memberId}) }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('community-block-' ~ memberId) }}">
+        <button type="submit" class="dashboard-button dashboard-button-danger" name="confirmBlock" value="1">Confirmer le blocage</button>
+    </form>
+</details>

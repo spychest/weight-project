@@ -1,0 +1,67 @@
+.community-filter-options,
+.community-actions,
+.community-publication-header,
+.community-author {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem;
+}
+
+.community-filters fieldset {
+    min-width: 0;
+    margin: 0 0 1rem;
+    padding: 0;
+    border: 0;
+}
+
+.community-filters legend { margin-bottom: .5rem; font-weight: 700; }
+.community-filter-options label { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; cursor: pointer; }
+.community-filter-options input { accent-color: #247d66; }
+.community-publication-header { justify-content: space-between; }
+.community-author { color: inherit; overflow-wrap: anywhere; min-width: 0; }
+.community-avatar { display: inline-grid; flex: none; }
+.community-avatar > * { grid-area: 1 / 1; }
+.community-avatar img:not([data-loaded]) { visibility: hidden; }
+.community-publication h2 > a { color: inherit; overflow-wrap: anywhere; }
+.community-publication-footer details { margin-top: .75rem; }
+.community-publication-footer summary { cursor: pointer; width: fit-content; }
+.community-block-action { overflow-wrap: anywhere; min-width: 0; }
+.community-block-action > summary { cursor: pointer; }
+.community-report-action { min-width: 0; overflow-wrap: anywhere; }
+.community-report-action > summary { cursor: pointer; }
+.community-report-action form { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
+.community-report-action label { display: grid; min-width: 0; max-width: 100%; gap: .25rem; }
+.community-report-action select { max-width: 100%; }
+.community-page [aria-disabled="true"] { opacity: .7; }
+
+.community-reaction-buttons { display: flex; flex-wrap: wrap; gap: .5rem; }
+.community-reaction-buttons button:disabled { opacity: .8; cursor: default; }
+.community-reaction-summary {
+    padding: .5rem 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+.community-reaction-more { text-decoration: underline; }
+.community-reaction-status { margin: .4rem 0; }
+.community-reaction-status:empty { margin: 0; }
+.community-reaction-dialog {
+    padding: 0;
+    width: min(32rem, calc(100% - 2rem));
+    max-height: min(36rem, calc(100dvh - 2rem));
+    border: 1px solid var(--color-border);
+    border-radius: 1rem;
+    background: var(--color-white);
+    color: var(--color-text-primary);
+}
+.community-reaction-dialog[open] { display: flex; flex-direction: column; }
+.community-reaction-dialog::backdrop { background: rgb(0 0 0 / .55); }
+.community-reaction-dialog > header { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: .5rem; padding: 1rem; border-bottom: 1px solid var(--color-border); }
+.community-reaction-dialog > header h2 { margin: 0; }
+.community-reaction-dialog-content { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 1rem 1rem; }
+.community-reaction-participants { display: grid; gap: .6rem; padding: 0; list-style: none; }

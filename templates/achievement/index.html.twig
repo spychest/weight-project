@@ -41,6 +41,13 @@
                                         <span>{{ progressLabel }}</span>
                                     </div>
                                 {% endif %}
+                                {% if achievement.shareAction %}
+                                    {% if achievement.shareAction.url %}
+                                        <a class="dashboard-button dashboard-button-secondary" href="{{ achievement.shareAction.url }}">{{ achievement.shareAction.label }}</a>
+                                    {% else %}
+                                        <span class="dashboard-button dashboard-button-secondary" aria-disabled="true">{{ achievement.shareAction.label }}</span>
+                                    {% endif %}
+                                {% endif %}
                             </div>
                         </li>
                     {% endfor %}

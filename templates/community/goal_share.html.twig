@@ -1,0 +1,23 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Partager un accomplissement{% endblock %}
+
+{% block body %}
+    <main class="account-page">
+        <header class="account-header"><h1>Partager un accomplissement</h1></header>
+        <section class="account-settings-card">
+            {% if preview.state == 'share' %}
+                {% if preview.preview.illustration is defined %}<img src="{{ asset(preview.preview.illustration) }}" width="64" height="64" alt="">{% endif %}
+                <p>{{ preview.preview.label }}</p>
+                <form method="post" action="{{ path('app_community_publication_confirm', {type: publicationType, sourceKey: sourceKey, format: 'html'}) }}">
+                    <input type="hidden" name="_token" value="{{ preview._token }}">
+                    <button class="dashboard-button dashboard-button-primary" name="confirmed" value="1">Confirmer le partage</button>
+                    <a class="dashboard-button dashboard-button-secondary" href="{{ path(returnRoute) }}">Annuler</a>
+                </form>
+            {% else %}
+                <p>Déjà partagé</p>
+                <a class="dashboard-button dashboard-button-secondary" href="{{ path(returnRoute) }}">Retour</a>
+            {% endif %}
+        </section>
+    </main>
+{% endblock %}

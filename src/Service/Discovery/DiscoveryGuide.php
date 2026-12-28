@@ -108,7 +108,7 @@ final class DiscoveryGuide
             $state['finishedAt'] = $finishedAt->format('Y-m-d H:i:s');
             $state['accessible'] = count(DiscoveryCatalog::STAGES);
             $this->store($userId, $state);
-            $this->achievements->award($userId, DiscoveryCatalog::FINAL_ACHIEVEMENT, 1, $finishedAt, $mode === 'enabled');
+            $this->achievements->award($userId, DiscoveryCatalog::FINAL_ACHIEVEMENT, 1, $finishedAt, $mode === 'enabled', $user);
         });
     }
 

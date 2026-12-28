@@ -1,0 +1,31 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ displayName }}{% endblock %}
+
+{% block javascripts %}
+    <script src="{{ asset('js/community-profile.js') }}?v=3" defer></script>
+    <script src="{{ asset('js/community-reactions.js') }}" defer></script>
+{% endblock %}
+{% block stylesheets %}<link rel="stylesheet" href="{{ asset('css/community.css') }}?v=4">{% endblock %}
+
+{% block body %}
+    <main class="account-page" data-community-profile>
+        <header class="account-header">
+            <span class="navigation-avatar navigation-avatar-fallback" data-community-avatar-fallback aria-hidden="true">{{ displayName|first|upper }}</span>
+            {% if avatarUrl %}
+                <img src="{{ avatarUrl }}" alt="" class="navigation-avatar" data-community-avatar hidden>
+            {% endif %}
+            <h1>{{ displayName }}</h1>
+            {% for message in app.flashes('community-report') %}<p role="status">{{ message }}</p>{% endfor %}
+            {% if blockableMemberId is not null %}
+                {% include 'community/_block_member.html.twig' with {memberId: blockableMemberId, memberName: displayName} only %}
+                {% include 'community/_report.html.twig' with {targetType: 'profile', targetId: blockableMemberId} only %}
+            {% endif %}
+        </header>
+        <section aria-label="Publications" data-community-publications>
+            {% include 'community/_profile_publications.html.twig' %}
+        </section>
+        <p data-community-profile-status role="status"></p>
+        {% include 'community/_reaction_dialog.html.twig' %}
+    </main>
+{% endblock %}

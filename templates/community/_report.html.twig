@@ -1,0 +1,16 @@
+<details class="community-report-action">
+    <summary>{{ targetType == 'profile' ? 'Signaler ce profil' : 'Signaler cette publication' }}</summary>
+    <p>Ton identité reste confidentielle. Un administrateur examinera le signalement.</p>
+    <form method="post" action="{{ path('app_community_report', {type: targetType, id: targetId}) }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('community-report-' ~ targetType ~ '-' ~ targetId) }}">
+        <label>Motif
+            <select name="reason" required>
+                <option value="">Choisir un motif</option>
+                {% for reason in enum('App\\Community\\CommunityReportReason').cases %}
+                    {% if reason.appliesTo(targetType) %}<option value="{{ reason.value }}">{{ reason.label }}</option>{% endif %}
+                {% endfor %}
+            </select>
+        </label>
+        <button type="submit" class="dashboard-button dashboard-button-secondary" name="confirmReport" value="1">Confirmer le signalement</button>
+    </form>
+</details>

@@ -22,6 +22,20 @@ services:
     App\Service\Shopping\IngredientCatalogProviderInterface:
         alias: App\Service\Shopping\DatabaseIngredientCatalogProvider
 
+    App\Service\Community\CommunityWeightGoalSource:
+        abstract: true
+        autoconfigure: false
+
+    app.community.source.milestone:
+        class: App\Service\Community\CommunityWeightGoalSource
+        arguments:
+            $publicationType: !php/enum App\Community\CommunityPublicationType::Milestone
+
+    app.community.source.final_goal:
+        class: App\Service\Community\CommunityWeightGoalSource
+        arguments:
+            $publicationType: !php/enum App\Community\CommunityPublicationType::FinalGoal
+
     App\EventListener\UpdateLastLoginAtListener:
         tags:
             - { name: kernel.event_listener, event: Symfony\Component\Security\Http\Event\LoginSuccessEvent }

@@ -1,0 +1,35 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Communauté{% endblock %}
+
+{% block stylesheets %}<link rel="stylesheet" href="{{ asset('css/community.css') }}?v=4">{% endblock %}
+{% block javascripts %}<script src="{{ asset('js/community-profile.js') }}?v=3" defer></script>
+    <script src="{{ asset('js/community-reactions.js') }}" defer></script>{% endblock %}
+
+{% block body %}
+    <main class="account-page community-page" data-community-profile>
+        <header class="account-header" id="community-feed-top">
+            <h1 tabindex="-1" data-community-heading>Communauté</h1>
+        </header>
+        <form class="account-settings-card community-filters" action="{{ path('app_community_wall') }}#community-feed-top" method="get">
+            <input type="hidden" name="filter" value="1">
+            <fieldset>
+                <legend>Types de publications</legend>
+                <div class="community-filter-options">
+                    {% for type, label in filters %}
+                        <label><input type="checkbox" name="types[]" value="{{ type }}"{% if type in types %} checked{% endif %}> {{ label }}</label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+            <div class="community-actions">
+                <button class="dashboard-button dashboard-button-primary" type="submit">Appliquer les filtres</button>
+                <a class="dashboard-button dashboard-button-secondary" href="{{ refreshUrl }}#community-feed-top" data-community-refresh>Actualiser</a>
+            </div>
+        </form>
+        <p data-community-profile-status role="status"></p>
+        <section aria-label="Publications" data-community-publications>
+            {% include 'community/_profile_publications.html.twig' %}
+        </section>
+        {% include 'community/_reaction_dialog.html.twig' %}
+    </main>
+{% endblock %}

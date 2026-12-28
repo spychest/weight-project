@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Community\CommunityPublicationOrigin;
 use App\Entity\User;
 use App\Repository\RecipeRepository;
 use App\Service\Achievement\AchievementService;
@@ -34,7 +35,7 @@ final class AchievementController extends AbstractController
         $recipeId = $request->request->getInt('recipeId');
         $tokenId = match ($event) {
             'discord-copy' => 'achievement-discord-'.$recipeId,
-            'pwa-installed' => 'achievement-pwa',
+            'pwa-installed', 'pwa-detected' => 'achievement-pwa',
             default => throw $this->createNotFoundException(),
         };
         if (!$this->isCsrfTokenValid($tokenId, $request->request->getString('_token'))) {
@@ -44,7 +45,11 @@ final class AchievementController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $achievements->browserOrExportAction($user, $event === 'discord-copy' ? 'discord' : 'pwa');
+        $achievements->browserOrExportAction(
+            $user,
+            $event === 'discord-copy' ? 'discord' : 'pwa',
+            $event === 'pwa-detected' ? CommunityPublicationOrigin::HistoricalBackfill : CommunityPublicationOrigin::LiveEvent,
+        );
 
         return new Response(status: 204);
     }

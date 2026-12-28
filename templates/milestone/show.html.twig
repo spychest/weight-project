@@ -13,6 +13,10 @@
             <div class="entry-show-actions">
                 <a href="{{ path('app_milestone_edit', {id: milestone.id}) }}" class="dashboard-button dashboard-button-primary" data-modal-form>Modifier</a>
                 <a href="{{ path('app_milestone_index') }}" class="dashboard-button">Retour</a>
+                <form method="post" action="{{ path('app_milestone_delete', {id: milestone.id}) }}" onsubmit="return confirm('Supprimer ce jalon ?');">
+                    <input type="hidden" name="_token" value="{{ csrf_token('delete-milestone-' ~ milestone.id) }}">
+                    <button class="dashboard-button dashboard-button-danger">Supprimer</button>
+                </form>
             </div>
         </header>
 

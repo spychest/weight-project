@@ -1,4 +1,4 @@
-const CACHE_NAME = 'weight-project-shell-v9';
+const CACHE_NAME = 'weight-project-shell-v12';
 const STATIC_ASSETS = [
     '/offline.html',
     '/favicon.svg',
@@ -24,14 +24,30 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
+    const requestUrl = new URL(event.request.url);
+    const isCommunityRequest = requestUrl.origin === self.location.origin
+        && /^\/(?:community|notifications|admin\/community)(?:\/|$)/.test(requestUrl.pathname);
+
     if (event.request.mode === 'navigate') {
-        event.respondWith(fetch(event.request).catch(() => caches.match('/offline.html')));
+        event.respondWith(fetch(event.request, {cache: 'no-store'}).catch(async () => {
+            const offlinePage = await caches.match('/offline.html');
+            if (isCommunityRequest && offlinePage) {
+                return new Response((await offlinePage.text()).replace(
+                    'Les données personnelles ne sont pas conservées hors ligne. Reconnecte-toi pour retrouver ton suivi.',
+                    'La communauté est indisponible hors ligne. Reconnecte-toi pour retrouver les publications.',
+                ), {headers: {'Content-Type': 'text/html; charset=UTF-8', 'Cache-Control': 'no-store'}});
+            }
+            return offlinePage;
+        }));
         return;
     }
 
-    const requestUrl = new URL(event.request.url);
+    if (isCommunityRequest) {
+        event.respondWith(fetch(event.request, {cache: 'no-store'}));
+        return;
+    }
     if (requestUrl.origin === self.location.origin && ['style', 'script', 'image', 'font'].includes(event.request.destination)) {
-        event.respondWith(caches.match(event.request).then((cachedResponse) => cachedResponse || fetch(event.request)));
+        event.respondWith(caches.open(CACHE_NAME).then((cache) => cache.match(event.request)).then((cachedResponse) => cachedResponse || fetch(event.request)));
     }
 });
 

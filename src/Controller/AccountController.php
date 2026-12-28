@@ -3,8 +3,12 @@
 namespace App\Controller;
 
 use App\Entity\User;
+use App\Community\CommunityPreference;
+use App\Community\CommunityPublicationOrigin;
 use App\Service\Achievement\AchievementService;
 use App\Service\Achievement\AchievementBackup;
+use App\Service\Community\CommunityBlocking;
+use App\Service\Community\CommunityAccountDeletion;
 use App\Service\Discovery\DiscoveryGuide;
 use App\Service\ReleaseHistory;
 use App\Form\ChangeEmailType;
@@ -25,6 +29,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
@@ -32,7 +37,7 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 final class AccountController extends AbstractController
 {
     #[Route('/account', name: 'app_account')]
-    public function index(Request $request, UserPasswordHasherInterface $passwordHasher, UserRepository $userRepository, EntityManagerInterface $entityManager, TokenStorageInterface $tokenStorage, CurrentUserProfileProvider $currentUserProfileProvider, ProfileDataBackupService $profileDataBackupService, WebPushNotificationSender $webPushNotificationSender, AchievementService $achievementService, DiscoveryGuide $discoveryGuide, ReleaseHistory $releaseHistory): Response
+    public function index(Request $request, UserPasswordHasherInterface $passwordHasher, UserRepository $userRepository, EntityManagerInterface $entityManager, TokenStorageInterface $tokenStorage, CurrentUserProfileProvider $currentUserProfileProvider, ProfileDataBackupService $profileDataBackupService, WebPushNotificationSender $webPushNotificationSender, AchievementService $achievementService, DiscoveryGuide $discoveryGuide, ReleaseHistory $releaseHistory, CommunityBlocking $communityBlocking, CommunityAccountDeletion $accountDeletion): Response
     {
         $authenticatedUser = $this->getUser();
 
@@ -103,7 +108,7 @@ final class AccountController extends AbstractController
                 }
             }
             $achievementService->save($authenticatedUser, $authenticatedUser->isNotificationsEnabled()
-                && !$authenticatedUser->getPushSubscriptions()->isEmpty() ? ['reminders'] : []);
+                && !$authenticatedUser->getPushSubscriptions()->isEmpty() ? ['reminders'] : [], communityOrigin: CommunityPublicationOrigin::PreferenceChange);
             $message = $authenticatedUser->isNotificationsEnabled()
                 ? 'Tes préférences de rappel ont été enregistrées.'
                 : 'Tes rappels ont été désactivés.';
@@ -122,7 +127,7 @@ final class AccountController extends AbstractController
         if ($themePreferenceForm->isSubmitted() && $themePreferenceForm->isValid()) {
             $themePreferenceData = $themePreferenceForm->getData();
             $authenticatedUser->setDarkModeEnabled((bool) ($themePreferenceData['darkModeEnabled'] ?? false));
-            $achievementService->save($authenticatedUser, $authenticatedUser->isDarkModeEnabled() ? ['dark-mode'] : []);
+            $achievementService->save($authenticatedUser, $authenticatedUser->isDarkModeEnabled() ? ['dark-mode'] : [], communityOrigin: CommunityPublicationOrigin::PreferenceChange);
             if ($expectsJson) {
                 return $this->json([
                     'message' => 'Ton apparence a été mise à jour.',
@@ -177,11 +182,13 @@ final class AccountController extends AbstractController
             if ($accountHasPassword && !$passwordHasher->isPasswordValid($authenticatedUser, $currentPassword)) {
                 $deleteAccountForm->get('currentPassword')->addError(new FormError('Le mot de passe actuel est incorrect.'));
             } else {
-                $entityManager->remove($authenticatedUser);
-                $entityManager->flush();
+                $accountDeletion->delete($authenticatedUser);
                 $tokenStorage->setToken(null);
                 $request->getSession()->invalidate();
-                return $this->redirectToRoute('app_home');
+                $response = $this->redirectToRoute('app_home');
+                $response->headers->clearCookie('REMEMBERME', '/', secure: $request->isSecure());
+
+                return $response;
             }
         }
 
@@ -190,6 +197,10 @@ final class AccountController extends AbstractController
             if ($uploadedBackupFile instanceof UploadedFile) {
                 try {
                     $importedEntryCount = $profileDataBackupService->importProfile($currentUserProfileProvider->getRequiredProfile(), $uploadedBackupFile->getContent());
+                    $session = $request->getSession();
+                    if ($session instanceof FlashBagAwareSessionInterface) {
+                        $session->getFlashBag()->get('community_goal_suggestion');
+                    }
                     $this->addFlash('success', sprintf('Sauvegarde importée : %d entrée(s) restaurée(s).', $importedEntryCount));
                     return $this->redirectToRoute('app_account', ['tab' => 'data']);
                 } catch (\InvalidArgumentException $exception) {
@@ -219,9 +230,11 @@ final class AccountController extends AbstractController
             'deleteAccountForm' => $deleteAccountForm,
             'importProfileDataForm' => $importProfileDataForm,
             'themePreferenceForm' => $themePreferenceForm,
+            'communityPreferences' => array_column(CommunityPreference::cases(), null, 'value'),
+            'blockedCommunityMembers' => $communityBlocking->blockedMembers($authenticatedUser),
             'notificationPreferenceForm' => $notificationPreferenceForm,
             'webPushPublicKey' => $webPushNotificationSender->getPublicKey(),
-        ]);
+        ], new Response(headers: ['Cache-Control' => 'private, no-store']));
     }
 
     #[Route('/account/data/export', name: 'app_account_data_export', methods: ['GET'])]
@@ -230,6 +243,7 @@ final class AccountController extends AbstractController
         $profile = $currentUserProfileProvider->getRequiredProfile();
         $backupData = $profileDataBackupService->exportProfile($profile);
         $response = new JsonResponse($backupData);
+        $response->headers->set('Cache-Control', 'private, no-store');
         $response->setEncodingOptions(JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $response->headers->set('Content-Disposition', HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, sprintf('weight-project-backup-%s.json', (new \DateTimeImmutable())->format('Y-m-d'))));
         if ($profile->getUser() !== null && $this->isCsrfTokenValid('achievement-backup-export', $request->query->getString('_achievement'))) {

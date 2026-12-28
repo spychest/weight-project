@@ -119,7 +119,9 @@ final class GoogleAuthenticator extends OAuth2Authenticator
                     $googleAvatarUrl,
                 );
                 $userToLink->addIdentity($identity);
-                $userToLink->getProfile()?->setGoogleAvatarUrl($googleAvatarUrl);
+                if (!$userToLink->isCommunityGoogleAvatarReset()) {
+                    $userToLink->getProfile()?->setGoogleAvatarUrl($googleAvatarUrl);
+                }
                 $this->achievementService->save($userToLink, ['google']);
 
                 return $userToLink;
@@ -151,7 +153,9 @@ final class GoogleAuthenticator extends OAuth2Authenticator
     private function synchronizeGoogleAvatar(UserIdentity $identity, ?string $googleAvatarUrl): void
     {
         $identity->setProviderAvatarUrl($googleAvatarUrl);
-        $identity->getUser()->getProfile()?->setGoogleAvatarUrl($googleAvatarUrl);
+        if (!$identity->getUser()->isCommunityGoogleAvatarReset()) {
+            $identity->getUser()->getProfile()?->setGoogleAvatarUrl($googleAvatarUrl);
+        }
         $this->entityManager->flush();
     }
 }

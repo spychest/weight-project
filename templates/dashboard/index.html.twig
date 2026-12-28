@@ -54,6 +54,12 @@
         {% for successMessage in app.flashes('success') %}
             <div class="account-success-message">{{ successMessage }}</div>
         {% endfor %}
+        {% for suggestion in communityGoalSuggestions|default([]) %}
+            <p class="account-success-message">
+                Tu peux partager cet accomplissement avec la communauté.
+                <a href="{{ path('app_community_publication_preview', {type: suggestion.type, sourceKey: suggestion.key, format: 'html'}) }}">Partager</a>
+            </p>
+        {% endfor %}
 
         {% include 'dashboard/_profile_card.html.twig' %}
 
@@ -126,6 +132,7 @@
                     <span>Perdu : {{ dashboard.lostWeight }} kg</span>
                     <span>Restant : {{ dashboard.remainingWeight }} kg</span>
                     <a href="{{ path('app_milestone_new') }}" class="dashboard-progress-action" data-modal-form> + Ajouter un jalon </a>
+                    <a href="{{ path('app_weight_goal_history') }}" class="dashboard-progress-action">Objectifs atteints</a>
                 </div>
                 {% if dashboard.weightProjection and dashboard.weightProjection.available %}
                     <p class="dashboard-progress-projection-note">

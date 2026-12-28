@@ -74,7 +74,10 @@
     background: var(--color-white);
 }
 [data-account-page] [hidden] { display: none !important; }
+#community-settings .theme-toggle-input { flex: none; }
+#community-settings form + form { margin-top: .75rem; }
 [data-achievement-navigation][hidden] { display: none !important; }
+[data-community-navigation][hidden] { display: none !important; }
 @media (max-width: 600px) {
     .account-tabs {
         gap: 2px;

@@ -3,6 +3,8 @@
 namespace App\Controller;
 
 use App\Entity\Recipe;
+use App\Community\CommunityPublicationType;
+use App\Service\Community\CommunityPublicationService;
 use App\Entity\RecipeView;
 use App\Entity\User;
 use App\Form\RecipeType;
@@ -151,6 +153,7 @@ final class RecipeController extends AbstractController
         DiscordRecipeShareFormatter $discordRecipeShareFormatter,
         Packages $assetPackages,
         UrlHelper $urlHelper,
+        CommunityPublicationService $communityPublications,
     ): Response {
         $profile = $currentUserProfileProvider->getRequiredProfile();
 
@@ -172,9 +175,16 @@ final class RecipeController extends AbstractController
             }
         }
 
+        $isOwner = $recipe->getProfile() === $profile;
+        $author = $profile->getUser();
+        $communityShare = $isOwner && $author !== null
+            ? $communityPublications->preview($author, CommunityPublicationType::Recipe, (string) $recipe->getId())
+            : null;
+
         return $this->render('recipe/show.html.twig', [
             'recipe' => $recipe,
-            'isOwner' => $recipe->getProfile() === $profile,
+            'isOwner' => $isOwner,
+            'communityShare' => $communityShare,
             'discordShareMessages' => $discordRecipeShareFormatter->format($recipe, $absolutePhotoUrl),
         ]);
     }
@@ -236,6 +246,7 @@ final class RecipeController extends AbstractController
         Request $request,
         CurrentUserProfileProvider $currentUserProfileProvider,
         EntityManagerInterface $entityManager,
+        CommunityPublicationService $communityPublications,
     ): Response {
         if ($recipe->getProfile() !== $currentUserProfileProvider->getRequiredProfile()) {
             throw $this->createNotFoundException();
@@ -246,8 +257,14 @@ final class RecipeController extends AbstractController
         }
 
         $photoFilename = $recipe->getPhotoFilename();
-        $entityManager->remove($recipe);
-        $entityManager->flush();
+        $entityManager->getConnection()->transactional(function () use ($recipe, $entityManager, $communityPublications): void {
+            $author = $recipe->getProfile()->getUser();
+            if ($author !== null && $recipe->getId() !== null) {
+                $communityPublications->removeForDeletedRecipe($author, $recipe->getId());
+            }
+            $entityManager->remove($recipe);
+            $entityManager->flush();
+        });
         if ($photoFilename !== null) {
             (new Filesystem())->remove($this->getRecipePhotoDirectory().DIRECTORY_SEPARATOR.$photoFilename);
         }

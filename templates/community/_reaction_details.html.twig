@@ -1,0 +1,10 @@
+{% for group in groups %}
+    <section class="community-reaction-group">
+        <h3>{{ group.label }} <span>({{ group.count }})</span></h3>
+        <ul class="community-reaction-participants">
+            {% include 'community/_reaction_participants.html.twig' with {id: id, type: group.type, participants: group.participants, next: group.next} only %}
+        </ul>
+    </section>
+{% else %}
+    <p>Aucune réaction visible.</p>
+{% endfor %}

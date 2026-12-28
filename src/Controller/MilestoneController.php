@@ -8,6 +8,7 @@ use App\Pagination\PaginatedResult;
 use App\Repository\MilestoneRepository;
 use App\Service\CurrentUserProfileProvider;
 use App\Service\Discovery\DiscoveryGuide;
+use App\Service\Milestone\WeightGoalTracker;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -23,6 +24,7 @@ final class MilestoneController extends AbstractController
         EntityManagerInterface $entityManager,
         CurrentUserProfileProvider $currentUserProfileProvider,
         DiscoveryGuide $discoveryGuide,
+        WeightGoalTracker $goals,
         ?Milestone $milestone = null,
     ): Response {
         $profile = $currentUserProfileProvider->getProfile();
@@ -48,11 +50,18 @@ final class MilestoneController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $entityManager->persist($milestone);
             $user = $profile->getUser();
-            if (!$isEditMode && $user !== null) {
-                $discoveryGuide->saveNewMilestone($user);
-            } else {
+            $entityManager->getConnection()->transactional(function () use ($user, $isEditMode, $discoveryGuide, $entityManager, $goals, $milestone): void {
+                if ($user !== null) {
+                    $goals->lockOwner($user);
+                }
+                if (!$isEditMode && $user !== null) {
+                    $discoveryGuide->saveNewMilestone($user);
+                } else {
+                    $entityManager->flush();
+                }
+                $goals->synchronizeMilestone($milestone);
                 $entityManager->flush();
-            }
+            });
 
             return $this->redirectToRoute($isEditMode ? 'app_milestone_show' : 'app_dashboard', $isEditMode ? ['id' => $milestone->getId()] : []);
         }
@@ -99,5 +108,27 @@ final class MilestoneController extends AbstractController
         return $this->render('milestone/show.html.twig', [
             'milestone' => $milestone,
         ]);
+    }
+
+    #[Route('/milestone/{id}/delete', name: 'app_milestone_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function delete(Milestone $milestone, Request $request, CurrentUserProfileProvider $profiles, EntityManagerInterface $manager, WeightGoalTracker $goals): Response
+    {
+        $profile = $profiles->getRequiredProfile();
+        if ($profile !== $milestone->getProfile()) {
+            throw $this->createNotFoundException();
+        }
+        if (!$this->isCsrfTokenValid('delete-milestone-'.$milestone->getId(), $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        $manager->getConnection()->transactional(function () use ($profile, $milestone, $manager, $goals): void {
+            if ($profile->getUser() !== null) {
+                $goals->lockOwner($profile->getUser());
+            }
+            $goals->archiveMilestone($milestone);
+            $manager->remove($milestone);
+            $manager->flush();
+        });
+
+        return $this->redirectToRoute('app_milestone_index');
     }
 }

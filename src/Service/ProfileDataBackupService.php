@@ -21,6 +21,7 @@ use App\Service\Achievement\AchievementBackfill;
 use App\Service\Achievement\AchievementService;
 use App\Service\Discovery\DiscoveryBackup;
 use App\Service\Discovery\DiscoveryGuide;
+use App\Service\Milestone\WeightGoalTracker;
 
 final class ProfileDataBackupService
 {
@@ -33,13 +34,15 @@ final class ProfileDataBackupService
         private readonly AchievementService $achievementService,
         private readonly DiscoveryBackup $discoveryBackup,
         private readonly DiscoveryGuide $discoveryGuide,
+        private readonly WeightGoalTracker $goalTracker,
+        private readonly \App\Service\Community\CommunityBackup $communityBackup,
     ) {
     }
 
     /** @return array<string, mixed> */
     public function exportProfile(Profile $profile): array
     {
-        return [
+        $backup = [
             'format' => 'weight-project-profile-backup',
             'version' => self::FORMAT_VERSION,
             'achievements' => $profile->getUser() !== null ? $this->achievementBackup->export($profile->getUser()) : null,
@@ -62,6 +65,11 @@ final class ProfileDataBackupService
             'drinkEntries' => array_map(static fn (DrinkEntry $entry): array => ['date' => $entry->getDate()?->format(DATE_ATOM), 'drinkType' => $entry->getDrinkType()?->value, 'quantity' => $entry->getQuantity(), 'description' => $entry->getDescription(), 'note' => $entry->getNote(), 'createdAt' => $entry->getCreatedAt()?->format(DATE_ATOM)], $profile->getDrinkEntries()->toArray()),
             'sleepEntries' => array_map(static fn (SleepEntry $entry): array => ['date' => $entry->getDate()->format(DATE_ATOM), 'bedTime' => $entry->getBedTime()->format(DATE_ATOM), 'wakeUpTime' => $entry->getWakeUpTime()->format(DATE_ATOM), 'quality' => $entry->getQuality(), 'note' => $entry->getNote(), 'createdAt' => $entry->getCreatedAt()?->format(DATE_ATOM)], $profile->getSleepEntries()->toArray()),
         ];
+        if ($profile->getUser() !== null) {
+            $backup['community'] = $this->communityBackup->export($profile->getUser(), $backup['milestones']);
+        }
+
+        return $backup;
     }
 
     public function importProfile(Profile $profile, string $json): int
@@ -76,6 +84,7 @@ final class ProfileDataBackupService
         $profileData = $data['profile'];
         $achievementSnapshot = $this->achievementBackup->validate($data['achievements'] ?? null, $profile->getUser()?->getId());
         $guideSnapshot = $this->discoveryBackup->validate($data['discoveryGuide'] ?? null, $profile->getUser()?->getId());
+        $communitySnapshot = $this->communityBackup->validate($data['community'] ?? null, $profile->getUser()?->getId(), $data['milestones']);
         $displayName = isset($profileData['displayName'])
             ? $this->requiredString($profileData, 'displayName')
             : $profile->getDisplayName();
@@ -92,23 +101,51 @@ final class ProfileDataBackupService
         foreach (($data['favoriteMeals'] ?? []) as $row) { $row = $this->row($row); $entity = (new FavoriteMeal())->setProfile($profile)->setName($this->requiredString($row, 'name'))->setDescription($this->requiredString($row, 'description')); if (($createdAt = $this->nullableDate($row['createdAt'] ?? null, 'createdAt')) !== null) { $entity->setCreatedAt($createdAt); } $entities[] = $entity; }
         foreach ($data['activities'] as $row) { $row = $this->row($row); $entity = (new Activity())->setProfile($profile)->setDate($this->date($row['date'] ?? null, 'date'))->setDescription($this->requiredString($row, 'description'))->setPainLevel($this->nullableInt($row['painLevel'] ?? null, 'painLevel'))->setNote($this->nullableString($row['note'] ?? null, 'note')); if (($createdAt = $this->nullableDate($row['createdAt'] ?? null, 'createdAt')) !== null) { $entity->setCreatedAt($createdAt); } $entities[] = $entity; }
         foreach ($data['victories'] as $row) { $row = $this->row($row); $entity = (new Victory())->setProfile($profile)->setDate($this->date($row['date'] ?? null, 'date'))->setTitle($this->requiredString($row, 'title'))->setDescription($this->nullableString($row['description'] ?? null, 'description'))->setCategory($this->nullableString($row['category'] ?? null, 'category'))->setImportance($this->nullableInt($row['importance'] ?? null, 'importance')); if (($createdAt = $this->nullableDate($row['createdAt'] ?? null, 'createdAt')) !== null) { $entity->setCreatedAt($createdAt); } $entities[] = $entity; }
-        foreach ($data['milestones'] as $row) { $row = $this->row($row); $entities[] = (new Milestone())->setProfile($profile)->setTitle($this->requiredString($row, 'title'))->setDescription($this->nullableString($row['description'] ?? null, 'description'))->setType($this->requiredString($row, 'type'))->setTargetValue($this->requiredFloat($row, 'targetValue'))->setAchievedAt($this->nullableDate($row['achievedAt'] ?? null, 'achievedAt')); }
+        $restoredMilestones = [];
+        foreach ($data['milestones'] as $position => $row) {
+            $row = $this->row($row);
+            $milestone = (new Milestone())->setProfile($profile)->setTitle($this->requiredString($row, 'title'))
+                ->setDescription($this->nullableString($row['description'] ?? null, 'description'))->setType($this->requiredString($row, 'type'))
+                ->setTargetValue($this->requiredFloat($row, 'targetValue'))->setAchievedAt($this->nullableDate($row['achievedAt'] ?? null, 'achievedAt'));
+            $restoredMilestones[$position] = $milestone;
+            $entities[] = $milestone;
+        }
         foreach (($data['motivationPoints'] ?? []) as $row) { $row = $this->row($row); $entities[] = (new MotivationPoint())->setProfile($profile)->setContent($this->requiredString($row, 'content'))->setPosition($this->requiredInt($row, 'position')); }
         foreach ($data['drinkEntries'] as $row) { $row = $this->row($row); $drinkType = DrinkType::tryFrom($this->requiredString($row, 'drinkType')); if ($drinkType === null) { throw new \InvalidArgumentException('Un type de boisson est invalide.'); } $entity = (new DrinkEntry())->setProfile($profile)->setDate($this->date($row['date'] ?? null, 'date'))->setDrinkType($drinkType)->setQuantity($this->requiredInt($row, 'quantity'))->setDescription($this->nullableString($row['description'] ?? null, 'description'))->setNote($this->nullableString($row['note'] ?? null, 'note')); if (($createdAt = $this->nullableDate($row['createdAt'] ?? null, 'createdAt')) !== null) { $entity->setCreatedAt($createdAt); } $entities[] = $entity; }
         foreach ($data['sleepEntries'] as $row) { $row = $this->row($row); $entity = (new SleepEntry())->setProfile($profile)->setDate($this->date($row['date'] ?? null, 'date'))->setBedTime($this->date($row['bedTime'] ?? null, 'bedTime'))->setWakeUpTime($this->date($row['wakeUpTime'] ?? null, 'wakeUpTime'))->setQuality($this->requiredInt($row, 'quality'))->setNote($this->nullableString($row['note'] ?? null, 'note')); if (($createdAt = $this->nullableDate($row['createdAt'] ?? null, 'createdAt')) !== null) { $entity->setCreatedAt($createdAt); } $entities[] = $entity; }
 
-        $this->entityManager->wrapInTransaction(function () use ($profile, $displayName, $height, $birthDate, $biologicalGender, $startingWeight, $targetWeight, $entities, $achievementSnapshot, $guideSnapshot): void {
+        $this->entityManager->wrapInTransaction(function () use ($profile, $displayName, $height, $birthDate, $biologicalGender, $startingWeight, $targetWeight, $entities, $achievementSnapshot, $guideSnapshot, $communitySnapshot, $restoredMilestones): void {
             $user = $profile->getUser();
             if ($user?->getId() !== null) {
                 $this->achievementService->lockAccount($user->getId());
+                $this->entityManager->refresh($user);
                 $this->discoveryGuide->view($user);
                 $this->achievementBackfill->initialize($user);
+                $this->goalTracker->reconcileRestoredMilestones($profile, $restoredMilestones, $communitySnapshot['goals'] ?? null);
+                $this->entityManager->getConnection()->update('achievement_unlock', ['pending_share_suggestion' => 0], ['user_id' => $user->getId()]);
+                if ($communitySnapshot !== null) {
+                    foreach (\App\Community\CommunityPreference::cases() as $preference) {
+                        $user->getCommunityPreferences()->set($preference, $communitySnapshot['preferences'][$preference->value]);
+                    }
+                }
             }
             foreach ([$profile->getWeightEntries(), $profile->getDailyCheckins(), $profile->getFoodEvents(), $profile->getFavoriteMeals(), $profile->getActivities(), $profile->getVictories(), $profile->getMilestones(), $profile->getMotivationPoints(), $profile->getDrinkEntries(), $profile->getSleepEntries()] as $existingCollection) { foreach ($existingCollection->toArray() as $existingEntity) { $this->entityManager->remove($existingEntity); } }
             $this->entityManager->flush();
-            $profile->setDisplayName($displayName)->setHeight($height)->setBirthDate($birthDate)->setBiologicalGender($biologicalGender)->setStartingWeight($startingWeight)->setTargetWeight($targetWeight);
+            if (!$user?->isCommunityNameChangeRequired()) {
+                $profile->setDisplayName($displayName);
+            }
+            $profile->setHeight($height)->setBirthDate($birthDate)->setBiologicalGender($biologicalGender)->setStartingWeight($startingWeight)->setTargetWeight($targetWeight);
             foreach ($entities as $entity) { $this->entityManager->persist($entity); }
             $this->entityManager->flush();
+            if ($user?->getId() !== null) {
+                if ($communitySnapshot !== null) {
+                    $this->goalTracker->reconnectRestoredFinalGoal($profile, $communitySnapshot['goals']);
+                    $this->entityManager->flush();
+                }
+                $this->goalTracker->synchronizeFinalGoal($profile, restoring: true);
+                $this->entityManager->flush();
+                $this->goalTracker->afterMeasurement($profile, null, false);
+            }
             if ($user?->getId() !== null && $achievementSnapshot !== null) {
                 $this->achievementBackup->restore($user, $achievementSnapshot);
             }

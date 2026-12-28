@@ -1,0 +1,23 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Partager la recette{% endblock %}
+
+{% block body %}
+    <main class="account-page">
+        <header class="account-header">
+            <h1>Partager la recette</h1>
+            {% if preview.state == 'share' %}<p>Voici ce que les membres verront dans la publication.</p>{% endif %}
+        </header>
+        {% if preview.state == 'share' %}
+            {% include 'recipe/_card.html.twig' with {recipe: preview.preview.recipe, communityCard: true} only %}
+            <form method="post" action="{{ path('app_community_publication_confirm', {type: 'recipe', sourceKey: sourceKey, format: 'html'}) }}" class="recipe-page-actions">
+                <input type="hidden" name="_token" value="{{ preview._token }}">
+                <button type="submit" class="dashboard-button dashboard-button-primary" name="confirmed" value="1">Confirmer le partage</button>
+                <a class="dashboard-button dashboard-button-secondary" href="{{ path('app_recipe_show', {id: sourceKey}) }}">Annuler</a>
+            </form>
+        {% else %}
+            <p>Déjà partagé</p>
+            <a class="dashboard-button dashboard-button-secondary" href="{{ path('app_recipe_show', {id: sourceKey}) }}">Retour à la recette</a>
+        {% endif %}
+    </main>
+{% endblock %}

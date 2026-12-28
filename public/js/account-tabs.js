@@ -10,7 +10,7 @@
     const panels = [...page.querySelectorAll('[data-account-panel]')];
     const sectionTabs = {
         'appearance-settings': 'preferences', 'notification-settings': 'preferences',
-        'achievement-settings': 'preferences', 'discovery-settings': 'preferences',
+        'achievement-settings': 'preferences', 'discovery-settings': 'preferences', 'community-settings': 'preferences',
         'application-settings': 'preferences', 'email-settings': 'security',
         'password-settings': 'security', 'profile-data': 'data', 'restore-data': 'data',
         'danger-zone': 'general', 'about-weight-project': 'application',
@@ -103,31 +103,50 @@
     page.addEventListener('account:save-feedback', (event) => announce(event.detail.message, event.detail.failed));
     page.querySelectorAll('form[data-account-autosave]:not([data-account-autosave="reminders"])').forEach((form) => {
         const field = form.querySelector('input[type="checkbox"], select');
-        const isTheme = form.dataset.accountAutosave === 'theme';
-        let confirmed = isTheme ? field.checked : field.value;
+        const preference = form.dataset.accountAutosave;
+        const isCheckbox = field.type === 'checkbox';
+        const isCommunitySwitch = field.hasAttribute('data-community-switch');
+        const fieldValue = () => isCheckbox ? field.checked : field.value;
+        let confirmed = fieldValue();
         let saving = false;
         const save = async (event) => {
             event.preventDefault();
-            if (saving || (isTheme ? field.checked : field.value) === confirmed) {
+            if (saving || fieldValue() === confirmed) {
+                return;
+            }
+            if (isCommunitySwitch && !field.checked
+                && !window.confirm('Désactiver l’espace communautaire ? Ton profil et tes contributions seront masqués.')) {
+                field.checked = confirmed;
                 return;
             }
             saving = true;
             const data = new FormData(form);
+            if (isCommunitySwitch && !field.checked) {
+                data.set('confirmDisable', '1');
+            }
             field.disabled = true;
             try {
                 const result = await savePreference(form, data);
-                confirmed = isTheme ? result.darkModeEnabled : result.mode;
-                if (isTheme) {
+                if (preference === 'theme') {
+                    confirmed = result.darkModeEnabled;
                     document.documentElement.classList.toggle('dark-mode', confirmed);
-                } else {
+                    window.dispatchEvent(new CustomEvent('achievement:refresh', {detail: {}}));
+                } else if (preference === 'achievements') {
+                    confirmed = result.mode;
                     document.querySelectorAll('[data-achievement-navigation]').forEach((link) => { link.hidden = confirmed === 'hidden'; });
+                    window.dispatchEvent(new CustomEvent('achievement:refresh', {detail: {mode: confirmed}}));
+                } else {
+                    confirmed = result.value;
+                    if (isCommunitySwitch) {
+                        page.querySelector('[data-community-secondary]').hidden = !confirmed;
+                        document.querySelectorAll('[data-community-navigation]').forEach((link) => { link.hidden = !confirmed; });
+                    }
                 }
-                window.dispatchEvent(new CustomEvent('achievement:refresh', {detail: isTheme ? {} : {mode: confirmed}}));
                 announce(result.message, false);
             } catch (error) {
                 announce(error.message || 'Enregistrement impossible.', true);
             } finally {
-                if (isTheme) {
+                if (isCheckbox) {
                     field.checked = confirmed;
                 } else {
                     field.value = confirmed;

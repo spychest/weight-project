@@ -1,0 +1,28 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modération communautaire{% endblock %}
+{% block stylesheets %}<link rel="stylesheet" href="{{ asset('css/community.css') }}?v=4">{% endblock %}
+
+{% block body %}
+<main class="admin-page">
+    <header class="admin-heading"><h1>Modération communautaire</h1></header>
+    <nav class="community-actions" aria-label="Dossiers de modération">
+        <a class="dashboard-button dashboard-button-secondary" href="{{ path('app_admin_index') }}">Administration</a>
+        <a class="dashboard-button dashboard-button-{{ closed ? 'secondary' : 'primary' }}" {% if not closed %}aria-current="page"{% endif %} href="{{ path('app_admin_community') }}">En attente</a>
+        <a class="dashboard-button dashboard-button-{{ closed ? 'primary' : 'secondary' }}" {% if closed %}aria-current="page"{% endif %} href="{{ path('app_admin_community', {closed: 1}) }}">Traités</a>
+    </nav>
+    <ul class="account-settings-card">
+        {% for case in cases %}
+            <li>
+                <a href="{{ path('app_admin_community_case', {id: case.id}) }}">
+                    {{ case.target_type == 'profile' ? 'Profil' : 'Publication' }} · {{ case.display_name ?: 'Membre' }}
+                </a>
+                · {{ case.report_count }} signalement(s) · {{ case.opened_at|date('d/m/Y à H:i') }}
+            </li>
+        {% else %}
+            <li>Aucun dossier dans cette liste.</li>
+        {% endfor %}
+    </ul>
+    {% if next %}<a class="dashboard-button dashboard-button-secondary" href="{{ path('app_admin_community', {before: next, closed: closed ? 1 : 0}) }}">Dossiers suivants</a>{% endif %}
+</main>
+{% endblock %}

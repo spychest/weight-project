@@ -1,0 +1,65 @@
+<section id="community-settings" class="account-settings-card" aria-labelledby="community-settings-title">
+    {% if account.communityNameChangeRequired %}
+        <p class="account-setting-warning">Pour retrouver l’accès à la communauté, <a href="{{ path('app_profile_edit') }}">modifie ton pseudonyme</a>.</p>
+    {% elseif account.communityAccessRestricted %}
+        <p class="account-setting-warning">Ton accès à la communauté est suspendu. Ton suivi personnel reste accessible.</p>
+    {% endif %}
+    <div class="account-settings-introduction">
+        <h2 id="community-settings-title">Communauté</h2>
+        <p>Gère ta participation à la communauté, tes partages et tes notifications de réactions.</p>
+        {% for error in app.flashes('community-preference-error') %}
+            <p class="account-setting-warning" role="alert">{{ error }}</p>
+        {% endfor %}
+    </div>
+    {% set labels = {
+        enabled: 'Activer l’espace communautaire',
+        neverSuggestSharing: 'Ne jamais me proposer de publier sur le mur',
+        autoShareMilestones: 'Partager automatiquement les objectifs intermédiaires atteints',
+        autoShareFinalGoals: 'Partager automatiquement les objectifs finaux atteints',
+        autoShareAchievements: 'Partager automatiquement les succès débloqués',
+        reactionNotifications: 'Recevoir les notifications de réactions',
+        showUnreadCount: 'Afficher le nombre de notifications non lues',
+    } %}
+    {% for key, label in labels %}
+        {% if key == 'neverSuggestSharing' %}
+            <div id="community-secondary-settings" data-community-secondary{% if not account.communityPreferences.isEnabled(communityPreferences.enabled) %} hidden{% endif %}>
+        {% endif %}
+        <form action="{{ path('app_account_community_preference') }}" method="post" data-account-autosave="community">
+            <input type="hidden" name="preference" value="{{ key }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('community-preference-' ~ key) }}">
+            <div class="theme-toggle-row">
+                <input type="checkbox" class="theme-toggle-input" name="value" value="1" id="community-{{ key }}"
+                    {% if account.communityPreferences.isEnabled(communityPreferences[key]) %}checked{% endif %}
+                    {% if key == 'enabled' %}data-community-switch aria-controls="community-secondary-settings" aria-describedby="community-switch-help"{% endif %}>
+                <label class="theme-toggle-label" for="community-{{ key }}">{{ label }}</label>
+            </div>
+            {% if key == 'enabled' %}
+                <p class="account-setting-status" id="community-switch-help">La désactivation masque ton profil et tes contributions dans la communauté. Tes contributions et tes réglages sont conservés.</p>
+                <noscript>
+                    <label class="account-confirmation"><input type="checkbox" name="confirmDisable" value="1"> Je confirme la désactivation de l’espace communautaire.</label>
+                </noscript>
+            {% endif %}
+            <button type="submit" class="account-action-button" data-account-save-fallback>Enregistrer</button>
+        </form>
+        {% if loop.last %}</div>{% endif %}
+    {% endfor %}
+    <section id="community-blocked-members" aria-labelledby="community-blocked-members-title">
+        <h3 id="community-blocked-members-title">Utilisateurs bloqués</h3>
+        <ul>
+            {% for member in blockedCommunityMembers %}
+                <li>
+                    <details>
+                        <summary>{{ member.name }} <span>· Débloquer</span></summary>
+                        <p>Confirmer le déblocage de {{ member.name }} ? Les contenus masqués pourront redevenir visibles selon vos réglages communautaires.</p>
+                        <form method="post" action="{{ path('app_account_community_unblock', {id: member.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('community-unblock-' ~ member.id) }}">
+                            <button type="submit" class="account-action-button" name="confirmBlock" value="1">Confirmer le déblocage</button>
+                        </form>
+                    </details>
+                </li>
+            {% else %}
+                <li>Aucun utilisateur bloqué.</li>
+            {% endfor %}
+        </ul>
+    </section>
+</section>

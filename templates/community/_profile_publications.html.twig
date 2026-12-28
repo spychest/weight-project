@@ -1,0 +1,9 @@
+{% for publication in publications %}
+    {% include 'community/_publication_card.html.twig' with {publication: publication, returnTo: returnTo} only %}
+{% else %}
+    <p>{{ emptyMessage }}</p>
+{% endfor %}
+
+{% if nextUrl %}
+    <a class="dashboard-button dashboard-button-secondary" href="{{ nextUrl }}" data-community-load-more>Afficher plus de publications</a>
+{% endif %}

@@ -1,0 +1,53 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Notifications{% endblock %}
+{% block stylesheets %}<link rel="stylesheet" href="{{ asset('css/community.css') }}?v=4">{% endblock %}
+
+{% block body %}
+<main class="account-page community-page">
+    <header class="account-header"><h1>Notifications</h1></header>
+    {% if items or next %}
+        <div class="community-actions">
+            <form method="post">
+                <input type="hidden" name="_token" value="{{ csrf_token('community-notifications') }}">
+                <button class="dashboard-button dashboard-button-secondary" name="action" value="read_all">Tout marquer comme lu</button>
+            </form>
+            <details class="community-block-action">
+                <summary>Supprimer les notifications ordinaires</summary>
+                <p>Cette action supprime toutes tes notifications de réactions.</p>
+                <form method="post">
+                    <input type="hidden" name="_token" value="{{ csrf_token('community-notifications') }}">
+                    <input type="hidden" name="confirmed" value="1">
+                    <button class="dashboard-button dashboard-button-danger" name="action" value="delete_all">Confirmer la suppression</button>
+                </form>
+            </details>
+        </div>
+    {% endif %}
+    {% for item in items %}
+        <article class="account-settings-card" data-notification-id="{{ item.id }}">
+            <header>
+                <strong>{{ item.kind == 'reaction' ? 'Réactions' : 'Modération' }}</strong>
+                {% if not item.read_at %}<span>· Non lue</span>{% endif %}
+                <time datetime="{{ item.created_at|date('c') }}">{{ item.created_at|date('d/m/Y à H:i') }}</time>
+            </header>
+            <p>{{ item.message }}</p>
+            {% if item.publication_id and accessibleSources[item.publication_id] is defined %}
+                <p><a href="{{ path('app_community_publication_show', {id: item.publication_id, format: 'html'}) }}">Voir la publication</a></p>
+            {% elseif item.action == 'require_name' and app.user.communityNameChangeRequired %}
+                <p><a href="{{ path('app_profile_edit') }}">Modifier mon pseudonyme</a></p>
+            {% endif %}
+            {% if not item.read_at or item.kind == 'reaction' %}
+                <form method="post" class="community-actions">
+                    <input type="hidden" name="_token" value="{{ csrf_token('community-notifications') }}">
+                    <input type="hidden" name="id" value="{{ item.id }}">
+                    {% if not item.read_at %}<button class="dashboard-button dashboard-button-secondary" name="action" value="read">Marquer comme lue</button>{% endif %}
+                    {% if item.kind == 'reaction' %}<button class="dashboard-button dashboard-button-secondary" name="action" value="delete">Supprimer</button>{% endif %}
+                </form>
+            {% endif %}
+        </article>
+    {% else %}
+        <p>Aucune notification à afficher.</p>
+    {% endfor %}
+    {% if next %}<a class="dashboard-button dashboard-button-secondary" href="{{ path('app_community_notifications', {before: next}) }}">Afficher plus de notifications</a>{% endif %}
+</main>
+{% endblock %}

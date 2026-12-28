@@ -1,0 +1,10 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Communauté{% endblock %}
+
+{% block body %}
+    <main class="account-page">
+        <h1>{{ message }}</h1>
+        <a class="dashboard-button dashboard-button-secondary" href="{{ path('app_dashboard') }}">Retour au tableau de bord</a>
+    </main>
+{% endblock %}

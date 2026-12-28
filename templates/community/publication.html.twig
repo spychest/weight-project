@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ publication.recipe.title|default(publication.label) }}{% endblock %}
+{% block stylesheets %}<link rel="stylesheet" href="{{ asset('css/community.css') }}?v=4">{% endblock %}
+{% block javascripts %}<script src="{{ asset('js/community-profile.js') }}?v=3" defer></script>
+    <script src="{{ asset('js/community-reactions.js') }}" defer></script>{% endblock %}
+
+{% block body %}
+    <main class="account-page community-page" data-community-profile>
+        <h1>Publication</h1>
+        {% for message in app.flashes('community-report') %}<p role="status">{{ message }}</p>{% endfor %}
+        {% include 'community/_publication_card.html.twig' with {publication: publication, returnTo: null} only %}
+        <a class="dashboard-button dashboard-button-secondary" href="{{ path('app_community_wall') }}">Retour à la communauté</a>
+        {% include 'community/_reaction_dialog.html.twig' %}
+    </main>
+{% endblock %}

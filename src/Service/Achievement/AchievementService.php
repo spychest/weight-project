@@ -6,6 +6,10 @@ namespace App\Service\Achievement;
 
 use App\Entity\Profile;
 use App\Entity\User;
+use App\Community\CommunityPublicationOrigin;
+use App\Community\CommunityPublicationType;
+use App\Service\Community\CommunityAccessPolicy;
+use App\Service\Community\CommunityPublicationService;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Form\Extension\Core\Type\HiddenType;
@@ -22,6 +26,8 @@ final class AchievementService
         private readonly EntityManagerInterface $entityManager,
         private readonly AchievementCatalog $catalog,
         private readonly AchievementHistory $history,
+        private readonly CommunityPublicationService $communityPublications,
+        private readonly CommunityAccessPolicy $communityAccess,
     ) {
     }
 
@@ -56,9 +62,11 @@ final class AchievementService
         ?float $weight = null,
         ?string $submissionKey = null,
         ?\Closure $beforeFlush = null,
+        ?\Closure $afterSave = null,
+        CommunityPublicationOrigin $communityOrigin = CommunityPublicationOrigin::LiveEvent,
     ): ?int {
         $requestTime = new \DateTimeImmutable();
-        return $this->connection->transactional(function () use ($user, $conditions, $cumulativeCondition, $createdActionId, $businessDate, $weight, $requestTime, $submissionKey, $beforeFlush): ?int {
+        return $this->connection->transactional(function () use ($user, $conditions, $cumulativeCondition, $createdActionId, $businessDate, $weight, $requestTime, $submissionKey, $beforeFlush, $afterSave, $communityOrigin): ?int {
             $userId = $user?->getId();
             $mode = $user?->getAchievementMode();
             if ($userId !== null) {
@@ -84,6 +92,7 @@ final class AchievementService
             }
 
             $toast = $mode === 'enabled';
+            $liveUser = $communityOrigin === CommunityPublicationOrigin::LiveEvent ? $user : null;
             $profile = $user->getProfile();
             $actionId = $createdActionId?->__invoke();
             if ($cumulativeCondition !== null && $actionId !== null && $submissionKey !== null) {
@@ -98,14 +107,14 @@ final class AchievementService
                     'INSERT INTO achievement_progress VALUES (?, ?, 1) ON DUPLICATE KEY UPDATE progress_count = progress_count + 1',
                     [$userId, $cumulativeCondition],
                 );
-                $this->award($userId, $cumulativeCondition, $this->progress($userId, $cumulativeCondition), $requestTime, $toast);
+                $this->award($userId, $cumulativeCondition, $this->progress($userId, $cumulativeCondition), $requestTime, $toast, $liveUser);
             }
 
             if ($businessDate !== null && $businessDate->format('Y-m-d') <= $requestTime->format('Y-m-d') && $profile?->getId() !== null
                 && $this->progress($userId, 'streak') < 7) {
                 $streak = AchievementRules::bestStreak($this->history->journalDays($profile->getId(), $requestTime, $businessDate), $requestTime);
                 $this->keepProgress($userId, 'streak', $streak);
-                $this->award($userId, 'streak', $streak, $requestTime, $toast);
+                $this->award($userId, 'streak', $streak, $requestTime, $toast, $liveUser);
             }
 
             if ($weight !== null && $businessDate !== null && $businessDate <= $requestTime && $profile !== null
@@ -114,21 +123,23 @@ final class AchievementService
             }
 
             foreach ($conditions as $condition) {
-                $this->award($userId, $condition, 1, $requestTime, $toast);
+                $this->award($userId, $condition, 1, $requestTime, $toast, $liveUser);
             }
+            $afterSave?->__invoke();
 
             return $actionId;
         });
     }
 
-    public function browserOrExportAction(User $user, string $condition): void
+    public function browserOrExportAction(User $user, string $condition, CommunityPublicationOrigin $communityOrigin = CommunityPublicationOrigin::LiveEvent): void
     {
-        $this->connection->transactional(function () use ($user, $condition): void {
+        $this->connection->transactional(function () use ($user, $condition, $communityOrigin): void {
             $userId = $user->getId();
             if ($userId !== null) {
                 $mode = $this->lockAccount($userId);
                 if ($mode !== '') {
-                    $this->award($userId, $condition, 1, new \DateTimeImmutable(), $mode === 'enabled');
+                    $liveUser = $communityOrigin === CommunityPublicationOrigin::LiveEvent ? $user : null;
+                    $this->award($userId, $condition, 1, new \DateTimeImmutable(), $mode === 'enabled', $liveUser);
                 }
             }
         });
@@ -141,7 +152,7 @@ final class AchievementService
             $this->lockAccount($userId);
             $user->setAchievementMode($mode);
             $this->entityManager->flush();
-            $this->connection->update('achievement_unlock', ['pending_toast' => 0], ['user_id' => $userId]);
+            $this->connection->update('achievement_unlock', ['pending_toast' => 0, 'pending_share_suggestion' => 0], ['user_id' => $userId]);
         });
     }
 
@@ -173,21 +184,41 @@ final class AchievementService
         );
     }
 
-    public function award(int $userId, string $condition, int $count, \DateTimeImmutable $date, bool $toast = false): void
+    public function award(int $userId, string $condition, int $count, \DateTimeImmutable $date, bool $toast = false, ?User $liveUser = null): void
     {
         foreach ($this->catalog->forCondition($condition) as $definition) {
             if ($count >= $definition['threshold']) {
-                $this->insertUnlock($userId, $definition['id'], $date->format('Y-m-d H:i:s'), $toast);
+                $id = $definition['id'];
+                if ($this->insertUnlock($userId, $id, $date->format('Y-m-d H:i:s'), $toast) && $liveUser !== null) {
+                    $this->shareNewUnlock($liveUser, $id, $toast);
+                }
             }
         }
     }
 
-    public function insertUnlock(int $userId, string $id, string $date, bool $toast = false): void
+    public function insertUnlock(int $userId, string $id, string $date, bool $toast = false): bool
     {
+        if ($this->connection->fetchOne(
+            'SELECT 1 FROM achievement_unlock WHERE user_id = ? AND achievement_id = ? FOR UPDATE', [$userId, $id],
+        ) !== false) {
+            return false;
+        }
         $this->connection->executeStatement(
-            'INSERT INTO achievement_unlock VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE achievement_id = VALUES(achievement_id)',
+            'INSERT INTO achievement_unlock (user_id, achievement_id, unlocked_at, pending_toast) VALUES (?, ?, ?, ?)',
             [$userId, $id, $date, (int) $toast],
         );
+
+        return true;
+    }
+
+    private function shareNewUnlock(User $user, string $id, bool $toast): void
+    {
+        $type = CommunityPublicationType::Achievement;
+        $publication = $this->communityPublications->publishAutomatically($user, $type, $id, CommunityPublicationOrigin::LiveEvent);
+        if ($publication === null && $toast && $this->communityAccess->canSuggestAchievementSharing($user)
+            && $this->communityPublications->preview($user, $type, $id)['state'] === 'share') {
+            $this->connection->update('achievement_unlock', ['pending_share_suggestion' => 1], ['user_id' => $user->getId(), 'achievement_id' => $id]);
+        }
     }
 
     /** @return list<string> */

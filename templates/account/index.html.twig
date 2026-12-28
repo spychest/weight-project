@@ -3,11 +3,11 @@
 {% block title %}Mon compte{% endblock %}
 
 {% block stylesheets %}
-    <link rel="stylesheet" href="{{ asset('css/account-tabs.css') }}?v=3">
+    <link rel="stylesheet" href="{{ asset('css/account-tabs.css') }}?v=5">
 {% endblock %}
 
 {% block javascripts %}
-    <script src="{{ asset('js/account-tabs.js') }}?v=2" defer></script>
+    <script src="{{ asset('js/account-tabs.js') }}?v=4" defer></script>
 {% endblock %}
 
 {% block body %}
@@ -95,6 +95,8 @@
             <button class="account-action-button" type="submit" data-account-save-fallback>Enregistrer l’apparence</button>
         {{ form_end(themePreferenceForm) }}
     </section>
+
+    {% include 'account/_community_preferences.html.twig' with {account: account, communityPreferences: communityPreferences, blockedCommunityMembers: blockedCommunityMembers} only %}
 
     <section id="discovery-settings" class="account-settings-card">
         <div class="account-settings-introduction">
@@ -216,7 +218,7 @@
     <section id="profile-data" class="account-settings-card">
         <div class="account-settings-introduction">
             <h2>Exporter mes données</h2>
-            <p>La sauvegarde JSON contient ton profil, ton historique de suivi, tes succès et ton parcours de découverte.</p>
+            <p>La sauvegarde JSON contient ton profil, ton historique de suivi, tes succès, ton parcours de découverte et tes préférences communautaires. Elle sert à restaurer ton suivi. Les interactions communautaires et les données de modération en sont exclues.</p>
         </div>
         <div class="account-data-export">
             <div>

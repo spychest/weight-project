@@ -1,0 +1,67 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Dossier de modération{% endblock %}
+
+{% block body %}
+<main class="admin-page">
+    <a class="dashboard-button dashboard-button-secondary" href="{{ path('app_admin_community', case.resolvedAt ? {closed: 1} : {}) }}">Retour aux dossiers</a>
+    <header class="admin-heading">
+        <h1>{{ case.type == 'profile' ? 'Profil' : 'Publication' }} · {{ case.name ?: 'Membre' }}</h1>
+        <p>{{ case.resolvedAt ? 'Traité le ' ~ case.resolvedAt|date('d/m/Y à H:i') : 'En attente' }}</p>
+        {% if avatar %}<img class="navigation-avatar" src="{{ path('app_admin_community_avatar', {id: case.id}) }}" alt="Avatar signalé">{% endif %}
+    </header>
+    {% if case.type == 'publication' %}
+        <section class="account-settings-card">
+            <h2>Contenu signalé</h2>
+            {% if publication %}
+                <p>{{ publication.label }}</p>
+                {% if publication.recipe is defined %}
+                    {% include 'recipe/_card.html.twig' with {recipe: publication.recipe, communityCard: true} only %}
+                {% endif %}
+                {% if publication.illustration is defined %}<img src="{{ asset(publication.illustration) }}" width="64" height="64" alt="">{% endif %}
+            {% else %}
+                <p>Cette publication est indisponible.</p>
+            {% endif %}
+        </section>
+    {% endif %}
+    <section class="account-settings-card" id="moderation-reports">
+        <h2>Signalements ({{ reportCount }})</h2>
+        <ul>{% for report in reports %}<li>{{ report.label }} · {{ report.date|date('d/m/Y à H:i') }}</li>{% endfor %}</ul>
+        {% if reportsAfter %}<a href="{{ path('app_admin_community_case', {id: case.id, historyBefore: historyBefore}) }}#moderation-reports">Premiers signalements</a>{% endif %}
+        {% if nextReports %}<a href="{{ path('app_admin_community_case', {id: case.id, reportsAfter: nextReports, historyBefore: historyBefore}) }}#moderation-reports">Signalements suivants</a>{% endif %}
+    </section>
+    {% if actions %}
+        <section class="account-settings-card">
+            <h2>Décision</h2>
+            {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+            <form method="post">
+                <input type="hidden" name="_token" value="{{ csrf_token('community-moderate-' ~ case.id) }}">
+                <p><label>Action
+                    <select name="decision" required>
+                        <option value="">Choisir une action</option>
+                        {% for action in actions %}<option value="{{ action.value }}">{{ action.label }}</option>{% endfor %}
+                    </select>
+                </label></p>
+                <p><label>Date de fin à minuit (suspension temporaire uniquement) <input name="until" type="date"></label></p>
+                <p><label><input name="confirmed" type="checkbox" value="1" required> Je confirme cette décision.</label></p>
+                <button class="dashboard-button dashboard-button-primary" type="submit">Appliquer</button>
+            </form>
+        </section>
+    {% endif %}
+    <section class="account-settings-card" id="moderation-history">
+        <h2>Historique des décisions</h2>
+        <ul>
+            {% for decision in history %}
+                <li>{{ decision.label }} · {{ decision.date|date('d/m/Y à H:i') }}
+                    {% if decision.endedAt and decision.endedAt != decision.date %} · Fin le {{ decision.endedAt|date('d/m/Y à H:i') }}
+                    {% elseif decision.until %} · Jusqu’au {{ decision.until|date('d/m/Y à H:i') }}{% endif %}
+                </li>
+            {% else %}
+                <li>Aucune décision enregistrée.</li>
+            {% endfor %}
+        </ul>
+        {% if historyBefore %}<a href="{{ path('app_admin_community_case', {id: case.id, reportsAfter: reportsAfter}) }}#moderation-history">Décisions récentes</a>{% endif %}
+        {% if nextHistory %}<a href="{{ path('app_admin_community_case', {id: case.id, historyBefore: nextHistory, reportsAfter: reportsAfter}) }}#moderation-history">Décisions suivantes</a>{% endif %}
+    </section>
+</main>
+{% endblock %}

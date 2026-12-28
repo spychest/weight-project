@@ -79,6 +79,34 @@ Pour envoyer les rappels arrivés à échéance, exécuter la commande suivante 
 docker compose exec -T --user www-data php-fpm php bin/console project:notifications:send --quiet
 ```
 
+### Modération communautaire
+
+Dans **Administration → Communauté**, les signalements sont regroupés par profil ou publication. Les administrateurs voient le motif et la date de chaque dépôt, sans les identités des déclarants. Les retraits administratifs conservent une trace d’unicité indépendante de l’historique.
+
+Installer la tâche suivante toutes les heures dans le planificateur du serveur, comme pour les rappels. L’accès est rétabli dès l’échéance d’une suspension temporaire selon les autres restrictions, puis la tâche enregistre l’expiration et purge les données arrivées à terme. Elle peut être relancée sans répéter une expiration.
+
+```bash
+docker compose exec -T --user www-data php-fpm php bin/console project:community:moderation:clean --quiet
+```
+
+Les dossiers en attente sont conservés jusqu’à leur traitement. Les dossiers classés sans suite expirent après 90 jours, et les dossiers avec sanction ainsi que leurs décisions après 12 mois à compter de la fin de la sanction ou de son exécution si elle est ponctuelle. Les suspensions permanentes actives n’ont pas d’échéance. Une trace minimale d’un signalement conserve l’unicité tant que sa cible et les comptes concernés existent. La suppression d’un compte efface ses dossiers, ses décisions en tant que membre et ses signalements par cascade.
+
+### Notifications communautaires
+
+Renseigner `MAILER_DSN` avec le transport SMTP et `COMMUNITY_MAIL_FROM` avec une adresse d’expédition autorisée dans le fichier d’environnement du serveur. Planifier la commande suivante toutes les minutes. La file MariaDB est écrite dans la transaction métier. Le transport Symfony Mailer envoie les e-mails directement depuis cette file, sans worker Messenger supplémentaire.
+
+```bash
+docker compose exec -T --user www-data php-fpm php bin/console project:community:mail:send
+```
+
+Les échecs SMTP sont journalisés sans adresse de destinataire et réessayés avec un délai croissant. Un verrou empêche deux exécutions concurrentes d’envoyer la même ligne. Le Message-ID reste stable lors des nouvelles tentatives. Si SMTP accepte le message puis que le processus s’interrompt avant d’enregistrer le succès, une nouvelle tentative peut produire un doublon selon le serveur SMTP.
+
+La tâche `project:community:moderation:clean` purge aussi les notifications de réactions après 90 jours. Les notifications de modération suivent la conservation de leur décision.
+
+La sauvegarde de suivi JSON contient une section communautaire signée pour le compte et l’instance qui l’ont exportée. Elle contient les préférences et l’historique privé des objectifs. Elle n’inclut aucun contenu communautaire ni donnée de modération. Pour transférer le suivi vers un autre compte, retirer cette section avec les autres sections liées au compte. En l’absence de section communautaire, les réglages actuels sont conservés et les jalons sans correspondance certaine restent privés.
+
+La suppression définitive du compte efface ses contributions et les références devenues inutiles. Les décisions concernant d’autres comptes restent soumises à leur durée de conservation et perdent la référence à un administrateur supprimé. Aucun historique identifiable du compte supprimé n’est archivé.
+
 ### Mise en service des succès V1
 
 Après le déploiement et les migrations, lancer une fois `docker compose exec -T php-fpm php bin/console project:achievements:initialize --no-interaction`. La commande traite les comptes par lots et peut être relancée sans doublon. Elle n’émet aucun toast.

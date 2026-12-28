@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Community\CommunityPublicationOrigin;
 use App\Entity\PushSubscription;
 use App\Entity\User;
 use App\Repository\PushSubscriptionRepository;
@@ -39,7 +40,7 @@ final class PushSubscriptionController extends AbstractController
             ->setAuthenticationToken($authenticationToken)
             ->setContentEncoding('aes128gcm');
         $entityManager->persist($pushSubscription);
-        $achievementService->save($user, $user->isNotificationsEnabled() ? ['reminders'] : []);
+        $achievementService->save($user, $user->isNotificationsEnabled() ? ['reminders'] : [], communityOrigin: CommunityPublicationOrigin::PreferenceChange);
 
         return $this->json(['saved' => true]);
     }

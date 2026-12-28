@@ -16,6 +16,9 @@ docker compose exec -T php-fpm chown -R www-data:www-data var
 echo "Exécution des migrations…"
 docker compose exec -T --user www-data php-fpm php bin/console doctrine:migrations:migrate --no-interaction
 
+echo "Nettoyage des publications de succès incompatibles…"
+docker compose exec -T --user www-data php-fpm php bin/console project:achievements:remove-unsafe-publications --apply --no-interaction
+
 echo "Import du catalogue d'ingrédients…"
 docker compose exec -T --user www-data php-fpm php bin/console project:ingredient-catalog:import
 

@@ -1,0 +1,17 @@
+<div class="community-reaction-buttons" aria-label="Réactions">
+    {% for reaction in summary.buttons %}
+        <button type="button" class="dashboard-button dashboard-button-{{ reaction.selected ? 'primary' : 'secondary' }}"
+                aria-pressed="{{ reaction.selected ? 'true' : 'false' }}"
+                data-reaction-type="{{ reaction.type }}" data-reaction-url="{{ path('app_community_reaction_update', {id: id}) }}"
+                {% if canReact %}data-reaction-token="{{ csrf_token('community-reaction-' ~ id) }}"{% else %}disabled{% endif %}>
+            {{ reaction.label }} <span>{{ reaction.count }}</span>
+        </button>
+    {% endfor %}
+</div>
+{% if summary.names %}
+    <button type="button" class="community-reaction-summary" aria-haspopup="dialog" data-reaction-details="{{ path('app_community_reaction_details', {id: id}) }}">
+        {{ summary.names|join(', ') }}{% if summary.others > 0 %} et {{ summary.others }} autre{{ summary.others > 1 ? 's' : '' }}{% endif %}
+        <span class="community-reaction-more">Voir plus</span>
+    </button>
+{% endif %}
+<p class="community-reaction-status" data-reaction-status role="status"></p>

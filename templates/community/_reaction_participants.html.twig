@@ -1,0 +1,14 @@
+{% for participant in participants %}
+    <li>
+        <a class="community-author" href="{{ path('app_community_profile', {id: participant.id}) }}">
+            <span class="community-avatar">
+                <span class="navigation-avatar navigation-avatar-fallback" data-community-avatar-fallback aria-hidden="true">{{ participant.name|first|upper }}</span>
+                {% if participant.hasAvatar %}<img class="navigation-avatar" src="{{ path('app_community_profile_avatar', {id: participant.id}) }}" alt="" data-community-avatar loading="lazy">{% endif %}
+            </span>
+            <strong>{{ participant.name }}</strong>
+        </a>
+    </li>
+{% endfor %}
+{% if next %}
+    <li><button type="button" class="dashboard-button dashboard-button-secondary" data-reaction-more="{{ path('app_community_reaction_details', {id: id, type: type, after: next}) }}">Afficher plus de participants</button></li>
+{% endif %}

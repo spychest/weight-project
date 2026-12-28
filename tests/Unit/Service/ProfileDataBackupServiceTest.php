@@ -69,7 +69,8 @@ final class ProfileDataBackupServiceTest extends TestCase
         $connection = $this->createStub(Connection::class);
         $catalog = new AchievementCatalog(dirname(__DIR__, 3));
         $history = new AchievementHistory($connection);
-        $achievements = new AchievementService($connection, $entityManager, $catalog, $history);
+        $community = (new \ReflectionClass(\App\Service\Community\CommunityPublicationService::class))->newInstanceWithoutConstructor();
+        $achievements = new AchievementService($connection, $entityManager, $catalog, $history, $community, new \App\Service\Community\CommunityAccessPolicy($connection));
 
         $guide = new \App\Service\Discovery\DiscoveryGuide($connection, $entityManager, $achievements);
 
@@ -80,6 +81,8 @@ final class ProfileDataBackupServiceTest extends TestCase
             $achievements,
             new \App\Service\Discovery\DiscoveryBackup($guide, 'test-secret'),
             $guide,
+            (new \ReflectionClass(\App\Service\Milestone\WeightGoalTracker::class))->newInstanceWithoutConstructor(),
+            (new \ReflectionClass(\App\Service\Community\CommunityBackup::class))->newInstanceWithoutConstructor(),
         );
     }
 }

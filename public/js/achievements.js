@@ -28,16 +28,30 @@
         const label = document.createElement('strong');
         label.textContent = toastQueue.length > 3 ? 'Succès débloqués' : 'Succès débloqué';
         const titles = document.createElement('div');
-        titles.textContent = toastQueue.splice(0, toastQueue.length > 3 ? toastQueue.length : 1)
-            .map((achievement) => achievement.title).join(' · ');
+        const batch = toastQueue.splice(0, toastQueue.length > 3 ? toastQueue.length : 1);
+        titles.textContent = batch.map((achievement) => achievement.title).join(' · ');
         text.append(label, titles);
+        for (const achievement of batch) {
+            if (achievement.shareUrl) {
+                const link = document.createElement('a');
+                link.href = achievement.shareUrl;
+                link.textContent = batch.length === 1 ? 'Partager' : 'Partager « ' + achievement.title + ' »';
+                link.className = 'dashboard-button dashboard-button-secondary';
+                text.append(link);
+            }
+        }
         toast.append(illustration, text);
         toastRegion.replaceChildren(toast);
-        toastTimer = window.setTimeout(() => {
+        const dismiss = () => {
+            if (toast.contains(document.activeElement)) {
+                toast.addEventListener('focusout', () => window.setTimeout(dismiss, 0), {once: true});
+                return;
+            }
             toastRegion.replaceChildren();
             toastTimer = undefined;
             showNextToast();
-        }, Math.min(14000, 5400 + titles.textContent.length * 22));
+        };
+        toastTimer = window.setTimeout(dismiss, Math.min(14000, 5400 + titles.textContent.length * 22));
     };
 
     const loadToasts = async (afterAction = false) => {
@@ -78,7 +92,7 @@
     window.addEventListener('achievement:browser-action', (event) => reportAction(event.detail));
     window.addEventListener('achievement:pwa-installed', reportInstallation);
     if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) {
-        reportInstallation();
+        reportAction({event: 'pwa-detected', _token: toastRegion.dataset.pwaToken});
     } else {
         loadToasts();
     }

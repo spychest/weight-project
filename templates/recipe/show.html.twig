@@ -27,6 +27,14 @@
                             <span data-discord-share-label>Copier pour Discord</span>
                         </button>
                         <a href="{{ path('app_recipe_pdf', {id: recipe.id, _achievement: csrf_token('achievement-recipe-export-' ~ recipe.id)}) }}" class="dashboard-button dashboard-button-secondary" data-achievement-export>Télécharger en PDF</a>
+                        {% set share = communityShare|default(null) %}
+                        {% if share and share.state == 'share' %}
+                            <a class="dashboard-button dashboard-button-secondary" href="{{ path('app_community_publication_preview', {type: 'recipe', sourceKey: recipe.id}) }}?format=html">Partager</a>
+                        {% elseif share and share.state == 'view' %}
+                            <a class="dashboard-button dashboard-button-secondary" href="{{ path('app_community_publication_show', {id: share.publicationId}) }}?format=html">Voir la publication</a>
+                        {% elseif share and share.state == 'already_shared' %}
+                            <span class="dashboard-button dashboard-button-secondary" aria-disabled="true">Déjà partagé</span>
+                        {% endif %}
                         {% if isOwner %}<a href="{{ path('app_recipe_edit', {id: recipe.id}) }}" class="dashboard-button dashboard-button-primary" data-modal-form>Modifier</a>{% endif %}
                     </div>
                 </header>

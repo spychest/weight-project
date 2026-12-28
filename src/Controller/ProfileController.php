@@ -6,7 +6,9 @@ use App\Entity\Profile;
 use App\Entity\User;
 use App\Form\ProfileType;
 use App\Service\Achievement\AchievementService;
+use App\Service\Community\CommunityModeration;
 use App\Service\CurrentUserProfileProvider;
+use App\Service\Milestone\WeightGoalTracker;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Filesystem\Filesystem;
@@ -15,6 +17,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\String\Slugger\SluggerInterface;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 class ProfileController extends AbstractController
 {
@@ -24,6 +27,7 @@ class ProfileController extends AbstractController
         EntityManagerInterface $entityManager,
         SluggerInterface $slugger,
         AchievementService $achievementService,
+        WeightGoalTracker $goalTracker,
     ): Response {
         $authenticatedUser = $this->getUser();
         if (!$authenticatedUser instanceof User) {
@@ -51,7 +55,7 @@ class ProfileController extends AbstractController
             $entityManager->persist($profile);
             $achievementService->save($authenticatedUser, $achievementService->profileConditions(
                 $profile, false, $profile->getAvatarFilename() !== null, false,
-            ));
+            ), afterSave: fn () => $this->saveFinalGoal($goalTracker, $profile, $entityManager));
 
             return $this->redirectToRoute('app_dashboard');
         }
@@ -70,6 +74,9 @@ class ProfileController extends AbstractController
         EntityManagerInterface $entityManager,
         SluggerInterface $slugger,
         AchievementService $achievementService,
+        WeightGoalTracker $goalTracker,
+        CommunityModeration $moderation,
+        EventDispatcherInterface $events,
     ): Response {
         $profile = $currentUserProfileProvider->getRequiredProfile();
         $previousName = $profile->getDisplayName();
@@ -78,6 +85,7 @@ class ProfileController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            $nameRestrictionEnded = null;
             $this->removeCustomAvatarWhenRequested(
                 $profile,
                 (bool) $form->get('removeAvatar')->getData(),
@@ -88,7 +96,16 @@ class ProfileController extends AbstractController
                 $previousName !== $profile->getDisplayName(),
                 $form->get('avatar')->getData() instanceof UploadedFile,
                 $previousGoal !== [$profile->getStartingWeight(), $profile->getTargetWeight()],
-            ));
+            ), afterSave: function () use ($profile, $moderation, $goalTracker, $entityManager, &$nameRestrictionEnded): void {
+                $this->saveFinalGoal($goalTracker, $profile, $entityManager);
+                $memberId = $profile->getUser()?->getId();
+                if ($memberId !== null) {
+                    $nameRestrictionEnded = $moderation->acceptChangedName($memberId, $profile->getDisplayName());
+                }
+            });
+            if ($nameRestrictionEnded !== null) {
+                $events->dispatch($nameRestrictionEnded);
+            }
             $this->addFlash('success', 'Ton profil a été mis à jour.');
 
             return $this->redirectToRoute('app_dashboard');
@@ -99,6 +116,12 @@ class ProfileController extends AbstractController
             'editMode' => true,
             'profile' => $profile,
         ]);
+    }
+
+    private function saveFinalGoal(WeightGoalTracker $goalTracker, Profile $profile, EntityManagerInterface $entityManager): void
+    {
+        $goalTracker->synchronizeFinalGoal($profile);
+        $entityManager->flush();
     }
 
     private function saveUploadedAvatar(

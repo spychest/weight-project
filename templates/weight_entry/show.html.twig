@@ -18,6 +18,10 @@
                 <a href="{{ path('app_weight_index') }}" class="dashboard-button">
                     Retour
                 </a>
+                <form method="post" action="{{ path('app_weight_delete', {id: weightEntry.id}) }}" onsubmit="return confirm('Supprimer cette pesée ?');">
+                    <input type="hidden" name="_token" value="{{ csrf_token('delete-weight-' ~ weightEntry.id) }}">
+                    <button class="dashboard-button dashboard-button-danger">Supprimer</button>
+                </form>
             </div>
         </header>
 

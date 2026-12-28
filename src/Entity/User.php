@@ -37,6 +37,21 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(length: 12, options: ['default' => 'enabled'])]
     private string $achievementMode = 'enabled';
 
+    #[ORM\Embedded(class: CommunityPreferences::class, columnPrefix: 'community_')]
+    private CommunityPreferences $communityPreferences;
+
+    #[ORM\Column(options: ['default' => false])]
+    private bool $communityGoogleAvatarReset = false;
+
+    #[ORM\Column(options: ['default' => false])]
+    private bool $communityNameChangeRequired = false;
+
+    #[ORM\Column(options: ['default' => false])]
+    private bool $communitySuspensionPermanent = false;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $communitySuspendedUntil = null;
+
     #[ORM\Column(options: ['default' => false])]
     private bool $notificationsEnabled = false;
 
@@ -72,6 +87,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function __construct()
     {
         $this->createdAt = new \DateTimeImmutable();
+        $this->communityPreferences = new CommunityPreferences();
         $this->identities = new ArrayCollection();
         $this->pushSubscriptions = new ArrayCollection();
     }
@@ -94,6 +110,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->achievementMode;
     }
 
+    public function getCommunityPreferences(): CommunityPreferences
+    {
+        return $this->communityPreferences;
+    }
+
     public function setAchievementMode(string $achievementMode): void
     {
         if (!in_array($achievementMode, ['enabled', 'silent', 'hidden'], true)) {
@@ -101,6 +122,22 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         }
 
         $this->achievementMode = $achievementMode;
+    }
+
+    public function isCommunityAccessRestricted(): bool
+    {
+        return $this->communityNameChangeRequired || $this->communitySuspensionPermanent
+            || ($this->communitySuspendedUntil !== null && $this->communitySuspendedUntil > new \DateTimeImmutable());
+    }
+
+    public function isCommunityNameChangeRequired(): bool
+    {
+        return $this->communityNameChangeRequired;
+    }
+
+    public function isCommunityGoogleAvatarReset(): bool
+    {
+        return $this->communityGoogleAvatarReset;
     }
     public function setDarkModeEnabled(bool $darkModeEnabled): static { $this->darkModeEnabled = $darkModeEnabled; return $this; }
     public function isNotificationsEnabled(): bool { return $this->notificationsEnabled; }
