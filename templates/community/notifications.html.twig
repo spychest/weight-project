@@ -31,7 +31,9 @@
                 <time datetime="{{ item.created_at|date('c') }}">{{ item.created_at|date('d/m/Y à H:i') }}</time>
             </header>
             <p>{{ item.message }}</p>
-            {% if item.publication_id and accessibleSources[item.publication_id] is defined %}
+            {% if item.case_id and is_granted('ROLE_ADMIN') %}
+                <p><a href="{{ path('app_admin_community_case', {id: item.case_id}) }}">Voir le dossier</a></p>
+            {% elseif item.publication_id and accessibleSources[item.publication_id] is defined %}
                 <p><a href="{{ path('app_community_publication_show', {id: item.publication_id, format: 'html'}) }}">Voir la publication</a></p>
             {% elseif item.action == 'require_name' and app.user.communityNameChangeRequired %}
                 <p><a href="{{ path('app_profile_edit') }}">Modifier mon pseudonyme</a></p>

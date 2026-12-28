@@ -39,6 +39,22 @@
                         </section>
                     {% endif %}
                 {% endfor %}
+                {% if release.translations.en is defined %}
+                    {% set english = release.translations.en %}
+                    <details lang="en">
+                        <summary>Release notes in English</summary>
+                        {% if english.title is defined %}<p><strong>{{ english.title }}</strong></p>{% endif %}
+                        {% if english.summary is defined %}<p>{{ english.summary }}</p>{% endif %}
+                        {% for key, label in {features: 'New features', improvements: 'Improvements', fixes: 'Fixes', security: 'Security', performance: 'Performance', removals: 'Removals'} %}
+                            {% if english.changes[key] is defined %}
+                                <p><strong>{{ label }}</strong></p>
+                                <ul class="release-history-changes">
+                                    {% for change in english.changes[key] %}<li>{{ change }}</li>{% endfor %}
+                                </ul>
+                            {% endif %}
+                        {% endfor %}
+                    </details>
+                {% endif %}
             </article>
         {% endfor %}
     </main>

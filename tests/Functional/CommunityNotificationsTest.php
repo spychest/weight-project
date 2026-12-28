@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
-use App\Command\SendCommunityMailCommand;
 use App\Community\CommunityModerationEvent;
 use App\Community\CommunityPublicationType;
 use App\Community\CommunityReactionType;
@@ -15,18 +14,11 @@ use App\Service\Community\CommunityNotificationWriter;
 use App\Service\Community\CommunityNotifications;
 use App\Service\Community\CommunityPublicationService;
 use Doctrine\ORM\EntityManagerInterface;
-use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\Console\Tester\CommandTester;
-use Symfony\Component\Mailer\Envelope;
-use Symfony\Component\Mailer\Exception\TransportException;
-use Symfony\Component\Mailer\SentMessage;
-use Symfony\Component\Mailer\Transport\TransportInterface;
-use Symfony\Component\Mime\RawMessage;
 
 final class CommunityNotificationsTest extends WebTestCase
 {
-    public function testReactionInboxAndTransactionalModerationMail(): void
+    public function testReactionInboxAndTransactionalModerationNotifications(): void
     {
         if (($_SERVER['TEST_TOKEN'] ?? getenv('TEST_TOKEN')) !== '_community_lot01') {
             self::markTestSkipped('Ce test nécessite la base communautaire MariaDB dédiée.');
@@ -92,57 +84,22 @@ final class CommunityNotificationsTest extends WebTestCase
             $database->beginTransaction();
             $writer->moderation($alert);
             $database->rollBack();
-            self::assertSame(0, (int) $database->fetchOne('SELECT COUNT(*) FROM community_mail_outbox WHERE recipient_id = ?', [$authorId]));
+            self::assertSame(0, (int) $database->fetchOne('SELECT COUNT(*) FROM community_notification WHERE recipient_id = ? AND case_id IS NOT NULL', [$authorId]));
             $database->transactional(function () use ($writer, $alert, $decision): void {
                 foreach ([$alert, $decision, $alert, $decision] as $event) {
                     $writer->moderation($event);
                 }
             });
-            self::assertSame(2, (int) $database->fetchOne('SELECT COUNT(*) FROM community_mail_outbox WHERE recipient_id = ?', [$authorId]));
-            $transport = new class implements TransportInterface {
-                /** @var list<string> */
-                public array $messages = [];
+            self::assertSame(2, (int) $database->fetchOne('SELECT COUNT(*) FROM community_notification WHERE recipient_id = ? AND (case_id IS NOT NULL OR decision_id IS NOT NULL)', [$authorId]));
+            self::assertFalse($database->createSchemaManager()->tablesExist(['community_mail_outbox']));
 
-                public bool $failNext = false;
-                public ?string $failedMessage = null;
-
-                public function __toString(): string
-                {
-                    return 'test';
-                }
-
-                public function send(RawMessage $message, ?Envelope $envelope = null): ?SentMessage
-                {
-                    if ($this->failNext) {
-                        $this->failNext = false;
-                        $this->failedMessage = $message->toString();
-                        throw new TransportException('Échec SMTP simulé');
-                    }
-                    $this->messages[] = $message->toString();
-
-                    return null;
-                }
-            };
-            $sender = new CommandTester(new SendCommunityMailCommand($database, $transport, 'community@example.test', 'test://local', new NullLogger()));
-            $sender->execute([]);
-            $sender->assertCommandIsSuccessful();
-            $sender->execute([]);
-            $messages = array_filter($transport->messages, static fn (string $message): bool => str_contains($message, $author->getEmail()));
-            self::assertCount(2, $messages);
-            foreach ($messages as $message) {
-                self::assertStringNotContainsString($reactor->getEmail(), $message);
-            }
-            $mailId = (int) $database->fetchOne('SELECT id FROM community_mail_outbox WHERE recipient_id = ? AND decision_id = ?', [$authorId, $decisionId]);
-            $database->update('community_mail_outbox', ['sent_at' => null], ['id' => $mailId]);
-            $transport->failNext = true;
-            $sender->execute([]);
-            self::assertSame(1, (int) $database->fetchOne('SELECT attempts FROM community_mail_outbox WHERE id = ?', [$mailId]));
-            self::assertNull($database->fetchOne('SELECT sent_at FROM community_mail_outbox WHERE id = ?', [$mailId]));
-            $database->update('community_mail_outbox', ['retry_at' => $date], ['id' => $mailId]);
-            $sender->execute([]);
-            self::assertNotNull($database->fetchOne('SELECT sent_at FROM community_mail_outbox WHERE id = ?', [$mailId]));
-            self::assertStringContainsString('weight-community-'.$mailId.'@example.test', (string) $transport->failedMessage);
-
+            $author->setRoles([]);
+            self::assertNotContains('report_opened', array_column($inbox->page($author, 0)['items'], 'kind'));
+            $inbox->markRead($author, null);
+            self::assertNull($database->fetchOne('SELECT read_at FROM community_notification WHERE recipient_id = ? AND case_id = ?', [$authorId, $caseId]));
+            $database->update('community_notification', ['read_at' => null], ['recipient_id' => $authorId, 'decision_id' => $decisionId]);
+            $manager->refresh($author);
+            $database->delete('community_notification', ['recipient_id' => $authorId, 'case_id' => $caseId]);
             $database->update('app_user', ['community_suspension_permanent' => 1, 'community_reaction_notifications' => 0], ['id' => $authorId]);
             $manager->refresh($author);
             self::assertSame(1, $inbox->unread($author));

@@ -20,7 +20,7 @@ L’application aide à observer ses tendances et à mesurer sa progression dans
 - Graphiques dédiés au poids, à l’hydratation, au sommeil, aux repas et aux bilans quotidiens.
 - Génération de rapports sur une période donnée.
 - Export des rapports aux formats JSON et PDF.
-- Sauvegarde complète des données du profil au format JSON.
+- Sauvegarde JSON des données de suivi et des préférences.
 - Import d’une sauvegarde JSON avec validation du fichier avant remplacement.
 - Gestion du compte : modification de l’adresse e-mail et du mot de passe, puis suppression du compte.
 - Mode sombre enregistré dans les préférences de l’utilisateur.
@@ -29,8 +29,20 @@ L’application aide à observer ses tendances et à mesurer sa progression dans
 - Rappels Web Push facultatifs, désactivés par défaut et configurables par fréquence.
 - 52 succès personnels, avec progression, notifications intégrées et réglages de visibilité.
 - Guide facultatif « Mes premiers pas », avec 11 missions et quatre étapes.
-- Page « Mon compte » organisée en quatre onglets, avec enregistrement automatique du thème, du mode des succès et des rappels.
+- Page « Mon compte » organisée en cinq onglets, avec enregistrement automatique des préférences.
 - Suite de tests automatisés avec génération d’un rapport HTML.
+
+## Communauté
+
+Le mur affiche les publications dans l’ordre chronologique. Les filtres permettent de sélectionner les recettes, les objectifs intermédiaires, les objectifs finaux et les succès. L’actualisation est manuelle. Depuis chaque publication, tu peux consulter le profil de son auteur, l’encourager, le féliciter ou le remercier.
+
+Dans **Mon compte → Préférences → Communauté**, tu peux désactiver l’espace, choisir si Weight Project te propose un partage, activer séparément les trois partages automatiques et régler les notifications de réactions et le compteur de non-lus. L’espace est actif par défaut, tandis que les sollicitations et les partages automatiques sont désactivés. Les recettes se partagent manuellement. Les mesures de suivi restent privées et les contenus communautaires sont exclus du cache hors connexion.
+
+Le blocage masque réciproquement les profils, les publications et les réactions dans la communauté. La liste **Utilisateurs bloqués** permet de lever ses propres blocages. Le suivi personnel et le catalogue de recettes restent accessibles.
+
+Les signalements de profils et de publications utilisent des motifs prédéfinis. Leur auteur reste confidentiel. Les administrateurs examinent les dossiers dans **Administration → Communauté**. Une suspension communautaire laisse le suivi personnel accessible.
+
+Les notifications communautaires sont exclusivement internes. À l’ouverture d’un dossier, les administrateurs autorisés reçoivent une alerte avec un lien direct. Les décisions de modération restent consultables même lorsque la communauté est désactivée ou suspendue.
 
 ## Déploiement
 
@@ -56,7 +68,9 @@ Les clés Web Push doivent être générées une seule fois, puis conservées da
 docker compose exec -T php-fpm php bin/console project:notifications:generate-keys
 ```
 
-Une fois le fichier `.env` de production configuré, lancer le script de déploiement depuis la racine du projet :
+Après sauvegarde de la base MariaDB et du fichier `.env` du serveur, récupérer la révision à déployer en conservant la configuration de production. Si une ancienne tâche planifiée lance `project:community:mail:send`, la retirer avant la mise à jour. La migration 1.2.0 supprime la file d’envoi historique et conserve les notifications internes. La variable `COMMUNITY_MAIL_FROM` peut être retirée du `.env`.
+
+Lancer ensuite le script de déploiement depuis la racine du projet.
 
 ```bash
 chmod +x deploy.sh
@@ -65,43 +79,30 @@ chmod +x deploy.sh
 
 Le script :
 
-1. démarre les conteneurs Docker ;
-2. attend que MariaDB soit disponible ;
-3. installe les dépendances PHP dans le conteneur `php-fpm` ;
-4. exécute les migrations Doctrine ;
-5. vide le cache Symfony.
+1. Démarre les conteneurs Docker et attend que MariaDB soit disponible.
+2. Installe les dépendances PHP et prépare les permissions du répertoire `var`.
+3. Exécute les migrations Doctrine.
+4. Nettoie les publications de succès incompatibles, importe le catalogue d’ingrédients et reclasse les listes de courses actives.
+5. Vide le cache Symfony et redémarre PHP-FPM.
 
 Lorsque l’application est placée derrière un reverse proxy HTTPS, celui-ci doit transmettre les en-têtes `X-Forwarded-For`, `X-Forwarded-Host`, `X-Forwarded-Proto` et `X-Forwarded-Port`.
 
-Pour envoyer les rappels arrivés à échéance, exécuter la commande suivante toutes les heures avec le planificateur du serveur :
+### Maintenance planifiée
 
-```bash
-docker compose exec -T --user www-data php-fpm php bin/console project:notifications:send --quiet
+Dans `crontab -e`, utiliser le compte Linux qui a déjà accès à Docker. Les lignes ci-dessous correspondent au dossier `/var/www/weight-project` et à Docker installé dans `/usr/bin`. Conserver une seule tâche de rappels si elle existe déjà.
+
+```cron
+0 * * * * cd /var/www/weight-project && /usr/bin/docker compose exec -T --user www-data php-fpm php bin/console project:notifications:send --quiet
+15 * * * * cd /var/www/weight-project && /usr/bin/docker compose exec -T --user www-data php-fpm php bin/console project:community:moderation:clean --quiet
 ```
 
-### Modération communautaire
-
-Dans **Administration → Communauté**, les signalements sont regroupés par profil ou publication. Les administrateurs voient le motif et la date de chaque dépôt, sans les identités des déclarants. Les retraits administratifs conservent une trace d’unicité indépendante de l’historique.
-
-Installer la tâche suivante toutes les heures dans le planificateur du serveur, comme pour les rappels. L’accès est rétabli dès l’échéance d’une suspension temporaire selon les autres restrictions, puis la tâche enregistre l’expiration et purge les données arrivées à terme. Elle peut être relancée sans répéter une expiration.
-
-```bash
-docker compose exec -T --user www-data php-fpm php bin/console project:community:moderation:clean --quiet
-```
+Le nettoyage enregistre les expirations de suspensions et purge les données arrivées à terme. L’accès est rétabli dès l’échéance de la suspension selon les autres restrictions. La commande peut être relancée sans répéter une expiration.
 
 Les dossiers en attente sont conservés jusqu’à leur traitement. Les dossiers classés sans suite expirent après 90 jours, et les dossiers avec sanction ainsi que leurs décisions après 12 mois à compter de la fin de la sanction ou de son exécution si elle est ponctuelle. Les suspensions permanentes actives n’ont pas d’échéance. Une trace minimale d’un signalement conserve l’unicité tant que sa cible et les comptes concernés existent. La suppression d’un compte efface ses dossiers, ses décisions en tant que membre et ses signalements par cascade.
 
-### Notifications communautaires
+La tâche `project:community:moderation:clean` purge les notifications de réactions après 90 jours. Les notifications de modération et les alertes administratives suivent la conservation de leur décision ou de leur dossier.
 
-Renseigner `MAILER_DSN` avec le transport SMTP et `COMMUNITY_MAIL_FROM` avec une adresse d’expédition autorisée dans le fichier d’environnement du serveur. Planifier la commande suivante toutes les minutes. La file MariaDB est écrite dans la transaction métier. Le transport Symfony Mailer envoie les e-mails directement depuis cette file, sans worker Messenger supplémentaire.
-
-```bash
-docker compose exec -T --user www-data php-fpm php bin/console project:community:mail:send
-```
-
-Les échecs SMTP sont journalisés sans adresse de destinataire et réessayés avec un délai croissant. Un verrou empêche deux exécutions concurrentes d’envoyer la même ligne. Le Message-ID reste stable lors des nouvelles tentatives. Si SMTP accepte le message puis que le processus s’interrompt avant d’enregistrer le succès, une nouvelle tentative peut produire un doublon selon le serveur SMTP.
-
-La tâche `project:community:moderation:clean` purge aussi les notifications de réactions après 90 jours. Les notifications de modération suivent la conservation de leur décision.
+### Sauvegarde et suppression de compte
 
 La sauvegarde de suivi JSON contient une section communautaire signée pour le compte et l’instance qui l’ont exportée. Elle contient les préférences et l’historique privé des objectifs. Elle n’inclut aucun contenu communautaire ni donnée de modération. Pour transférer le suivi vers un autre compte, retirer cette section avec les autres sections liées au compte. En l’absence de section communautaire, les réglages actuels sont conservés et les jalons sans correspondance certaine restent privés.
 

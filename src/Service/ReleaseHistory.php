@@ -6,7 +6,10 @@ namespace App\Service;
 
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
-/** @phpstan-type Release array{version: string, publishedAt: ?string, title?: string, summary?: string, changes: array<string, list<string>>} */
+/**
+ * @phpstan-type ReleaseNotes array{title?: string, summary?: string, changes: array<string, list<string>>}
+ * @phpstan-type Release array{version: string, publishedAt: ?string, title?: string, summary?: string, changes: array<string, list<string>>, translations?: array{en: ReleaseNotes}}
+ */
 final class ReleaseHistory
 {
     public const CATEGORIES = [
@@ -89,13 +92,30 @@ final class ReleaseHistory
             throw new \UnexpectedValueException('Date de publication invalide.');
         }
 
-        $release = ['version' => $version, 'publishedAt' => $date, 'changes' => []];
+        $release = ['version' => $version, 'publishedAt' => $date] + $this->validateNotes($entry);
+        if (array_key_exists('translations', $entry)) {
+            $translations = $entry['translations'];
+            if (!is_array($translations) || array_keys($translations) !== ['en'] || !is_array($translations['en'])) {
+                throw new \UnexpectedValueException('Traduction de version invalide.');
+            }
+            $release['translations'] = ['en' => $this->validateNotes($translations['en'])];
+        }
+
+        return $release;
+    }
+
+    /** @param array<array-key, mixed> $entry
+     *  @return ReleaseNotes
+     */
+    private function validateNotes(array $entry): array
+    {
+        $notes = ['changes' => []];
         foreach (['title', 'summary'] as $field) {
             if (array_key_exists($field, $entry)) {
                 if (!is_string($entry[$field]) || trim($entry[$field]) === '') {
                     throw new \UnexpectedValueException('Texte de version invalide.');
                 }
-                $release[$field] = $entry[$field];
+                $notes[$field] = $entry[$field];
             }
         }
         $changes = array_key_exists('changes', $entry) ? $entry['changes'] : [];
@@ -110,11 +130,11 @@ final class ReleaseHistory
                 if (!is_string($item) || trim($item) === '') {
                     throw new \UnexpectedValueException('Description de changement invalide.');
                 }
-                $release['changes'][$category][] = $item;
+                $notes['changes'][$category][] = $item;
             }
         }
 
-        return $release;
+        return $notes;
     }
 
     private function isValidDate(string $date): bool

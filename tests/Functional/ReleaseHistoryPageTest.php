@@ -23,6 +23,10 @@ final class ReleaseHistoryPageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Historique des versions');
+        self::assertSame('1.2.0', $history->currentVersion());
+        self::assertSelectorTextContains('article:first-of-type h2', 'Espace communautaire');
+        self::assertSelectorTextContains('article:first-of-type details[lang="en"]', 'Community space');
+        self::assertSelectorCount(5, 'article:first-of-type details[lang="en"] li');
         self::assertSelectorTextContains('article h2', $history->currentVersion());
         self::assertSelectorTextContains('article header', 'Version actuelle');
         self::assertSame(1, count(array_filter(

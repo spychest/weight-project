@@ -40,7 +40,7 @@ final class CommunityAccountDeletionTest extends WebTestCase
             $caseId = (int) $database->lastInsertId();
             $database->insert('community_report', ['case_id' => $caseId, 'reporter_id' => $memberId, 'reason' => 'other', 'filed_at' => $now]);
             $database->insert('community_report_uniqueness', ['reporter_id' => $memberId, 'member_id' => $otherId, 'target_type' => 'profile', 'target_id' => $otherId]);
-            $database->insert('community_mail_outbox', ['recipient_id' => $otherId, 'case_id' => $caseId, 'kind' => 'report_opened', 'retry_at' => $now]);
+            $database->insert('community_notification', ['recipient_id' => $otherId, 'case_id' => $caseId, 'kind' => 'report_opened', 'created_at' => $now]);
             $database->insert('community_moderation_decision', ['member_id' => $otherId, 'administrator_id' => $memberId,
                 'action' => 'suspend_permanent', 'decided_at' => $now]);
             $otherDecision = (int) $database->lastInsertId();
@@ -62,7 +62,7 @@ final class CommunityAccountDeletionTest extends WebTestCase
                 ['community_block', 'blocker_id', $memberId], ['community_block', 'blocked_id', $memberId],
                 ['community_notification', 'recipient_id', $memberId], ['community_notification', 'publication_id', $otherPublication],
                 ['community_report_uniqueness', 'reporter_id', $memberId], ['community_moderation_case', 'id', $caseId],
-                ['community_mail_outbox', 'case_id', $caseId], ['community_moderation_decision', 'id', $memberDecision],
+                ['community_notification', 'case_id', $caseId], ['community_moderation_decision', 'id', $memberDecision],
             ] as [$table, $column, $id]) {
                 self::assertFalse($database->fetchOne("SELECT 1 FROM $table WHERE $column = ?", [$id]), $table.'.'.$column);
             }

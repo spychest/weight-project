@@ -46,7 +46,7 @@ final readonly class CommunityNotificationWriter
         $date = (new \DateTimeImmutable())->format('Y-m-d H:i:s');
         if ($event->type === 'report_opened') {
             $this->database->executeStatement(
-                "INSERT INTO community_mail_outbox (recipient_id, case_id, kind, retry_at)
+                "INSERT INTO community_notification (recipient_id, case_id, kind, created_at)
                 SELECT id, ?, 'report_opened', ? FROM app_user
                 WHERE suspended_at IS NULL AND JSON_CONTAINS(roles, JSON_QUOTE('ROLE_ADMIN'))
                 ON DUPLICATE KEY UPDATE kind = kind",
@@ -60,11 +60,6 @@ final readonly class CommunityNotificationWriter
         }
         $this->database->executeStatement(
             'INSERT INTO community_notification (recipient_id, decision_id, kind, created_at) VALUES (?, ?, ?, ?)
-            ON DUPLICATE KEY UPDATE kind = kind',
-            [$event->memberId, $event->decisionId, $event->type, $date],
-        );
-        $this->database->executeStatement(
-            'INSERT INTO community_mail_outbox (recipient_id, decision_id, kind, retry_at) VALUES (?, ?, ?, ?)
             ON DUPLICATE KEY UPDATE kind = kind',
             [$event->memberId, $event->decisionId, $event->type, $date],
         );

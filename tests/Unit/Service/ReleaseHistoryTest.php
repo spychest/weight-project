@@ -46,6 +46,7 @@ final class ReleaseHistoryTest extends TestCase
         yield 'invalid version' => [[['version' => '01.0.0', 'publishedAt' => null]]];
         yield 'unknown category' => [[$valid + ['changes' => ['other' => ['Une note']]]]];
         yield 'invalid note' => [[$valid + ['changes' => ['features' => [1]]]]];
+        yield 'invalid English note' => [[$valid + ['translations' => ['en' => ['changes' => ['features' => [1]]]]]]];
         yield 'inconsistent chronology' => [[$valid, ['version' => '2.0.0', 'publishedAt' => '2024-02-28']]];
     }
 

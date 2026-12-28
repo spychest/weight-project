@@ -26,7 +26,7 @@ final readonly class CommunityNotifications
             return ['items' => [], 'next' => null];
         }
         $rows = $this->database->fetchAllAssociative(
-            'SELECT n.id, n.kind, n.created_at, n.read_at, n.publication_id, decision.action
+            'SELECT n.id, n.kind, n.created_at, n.read_at, n.publication_id, n.case_id, decision.action
              FROM community_notification n LEFT JOIN community_moderation_decision decision ON decision.id = n.decision_id
              WHERE '.$this->visible().($cursor === [] ? '' : ' AND (n.created_at < :cursorDate OR (n.created_at = :cursorDate AND n.id < :cursorId))')
             .' ORDER BY n.created_at DESC, n.id DESC LIMIT 21',
@@ -68,12 +68,13 @@ final readonly class CommunityNotifications
         $this->database->executeStatement('DELETE FROM community_notification WHERE '.$where, $id === null ? [$user->getId()] : [$user->getId(), $id]);
     }
 
-    /** @return array{viewer: ?int, communityNow: \DateTimeImmutable, reactionsVisible: int, cutoff: string} */
+    /** @return array{viewer: ?int, communityNow: \DateTimeImmutable, reactionsVisible: int, admin: int, cutoff: string} */
     private function parameters(User $user): array
     {
         $now = new \DateTimeImmutable();
 
         return ['viewer' => $user->getId(), 'communityNow' => $now, 'reactionsVisible' => (int) $this->access->canParticipate($user),
+            'admin' => (int) (!$user->isSuspended() && in_array('ROLE_ADMIN', $user->getRoles(), true)),
             'cutoff' => $now->modify('-90 days')->format('Y-m-d H:i:s')];
     }
 
@@ -82,7 +83,10 @@ final readonly class CommunityNotifications
         return "n.recipient_id = :viewer AND (EXISTS (
                 SELECT 1 FROM community_moderation_decision retained
                 WHERE retained.id = n.decision_id AND (retained.purge_at IS NULL OR retained.purge_at > :communityNow)
-            ) OR (
+            ) OR (n.kind = 'report_opened' AND :admin = 1 AND EXISTS (
+                SELECT 1 FROM community_moderation_case dossier
+                WHERE dossier.id = n.case_id AND (dossier.purge_at IS NULL OR dossier.purge_at > :communityNow)
+            )) OR (
             n.kind = 'reaction' AND
             :reactionsVisible = 1 AND n.created_at > :cutoff AND EXISTS (
                 SELECT 1 FROM community_publication publication

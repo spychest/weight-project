@@ -78,7 +78,13 @@ final class CommunityModerationTest extends WebTestCase
             self::assertSame(['report_opened'], $events);
 
             $caseId = (int) $database->fetchOne("SELECT id FROM community_moderation_case WHERE target_type = 'publication' AND target_id = ?", [$publicationId]);
+            $client->request('GET', '/notifications');
+            self::assertSelectorNotExists('a[href="/admin/community/'.$caseId.'"]');
+            $client->request('GET', '/admin/community/'.$caseId);
+            self::assertResponseStatusCodeSame(403);
             $client->loginUser($administrator);
+            $client->request('GET', '/notifications');
+            self::assertSelectorCount(1, 'main a[href="/admin/community/'.$caseId.'"]');
             $client->request('GET', '/admin/community');
             self::assertSelectorTextContains('main', '2 signalement(s)');
             $page = $client->request('GET', '/admin/community/'.$caseId);
@@ -137,6 +143,7 @@ final class CommunityModerationTest extends WebTestCase
             self::assertResponseStatusCodeSame(303);
             $temporaryCase = (int) $database->fetchOne("SELECT MAX(id) FROM community_moderation_case WHERE target_type = 'profile' AND target_id = ?", [$authorId]);
             self::assertNotSame($profileCase, $temporaryCase);
+            self::assertSame(2, (int) $database->fetchOne('SELECT COUNT(*) FROM community_notification WHERE recipient_id = ? AND case_id IN (?, ?)', [$administrator->getId(), $profileCase, $temporaryCase]));
             $until = new \DateTimeImmutable('+2 days');
             $secondRecipe = (new Recipe())->setProfile($manager->find(User::class, $authorId)?->getProfile())->setTitle('Autre recette');
             $manager->persist($secondRecipe);

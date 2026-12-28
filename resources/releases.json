@@ -1,5 +1,35 @@
 [
     {
+        "version": "1.2.0",
+        "publishedAt": "2026-12-28",
+        "title": "Espace communautaire",
+        "summary": "Découvre les publications des membres et partage tes recettes, tes objectifs atteints et tes succès à ton rythme.",
+        "changes": {
+            "features": [
+                "Parcours le mur communautaire, filtre les publications par type et retrouve les partages d’un membre depuis son profil.",
+                "Prévisualise ce que tu partages. Tu peux aussi activer séparément le partage automatique des objectifs intermédiaires, des objectifs finaux et des succès. Les mesures de ton suivi restent privées.",
+                "Encourage, félicite ou remercie les membres et retrouve les réactions à tes publications dans tes notifications.",
+                "Choisis tes préférences, désactive l’espace communautaire à tout moment, bloque un membre ou signale un profil ou une publication.",
+                "Consulte les décisions de modération qui te concernent dans Weight Project, même si ton accès à la communauté est suspendu."
+            ]
+        },
+        "translations": {
+            "en": {
+                "title": "Community space",
+                "summary": "Explore posts from other members and share your recipes, completed goals, and achievements at your own pace.",
+                "changes": {
+                    "features": [
+                        "Browse the community feed, filter posts by type, and find a member’s posts on their profile.",
+                        "Preview what you share. You can also enable automatic sharing separately for milestones, final goals, and achievements. Your personal tracking measurements stay private.",
+                        "Encourage, congratulate, or thank other members and find reactions to your posts in your notifications.",
+                        "Set your preferences, turn off the community space at any time, block a member, or report a profile or post.",
+                        "Read moderation decisions that affect you in Weight Project, even if your community access has been suspended."
+                    ]
+                }
+            }
+        }
+    },
+    {
         "version": "1.1.1",
         "publishedAt": "2026-12-27",
         "title": "Réorganisation de Mon compte",
