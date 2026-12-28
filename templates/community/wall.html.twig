@@ -3,7 +3,7 @@
 {% block title %}Communauté{% endblock %}
 
 {% block stylesheets %}<link rel="stylesheet" href="{{ asset('css/community.css') }}?v=5">{% endblock %}
-{% block javascripts %}<script src="{{ asset('js/community-profile.js') }}?v=4" defer></script>
+{% block javascripts %}<script src="{{ asset('js/community-profile.js') }}?v=5" defer></script>
     <script src="{{ asset('js/community-reactions.js') }}" defer></script>{% endblock %}
 
 {% block body %}
@@ -14,14 +14,14 @@
                 {% include 'community/_icon.html.twig' with {icon: 'refresh'} only %} Actualiser
             </a>
         </header>
-        <div class="community-filter-options" role="group" aria-label="Types de publications">
+        <div class="community-filter-options" role="group" aria-label="Types de publications" data-community-filters>
             {% for type, label in filters %}
                 {% set selected = type in types %}
                 {% set nextTypes = selected ? types|filter(activeType => activeType != type) : types|merge([type]) %}
-                <form action="{{ path('app_community_wall') }}#community-filter-{{ type }}" method="get">
+                <form action="{{ path('app_community_wall') }}" method="get">
                     <input type="hidden" name="filter" value="1">
                     {% for nextType in nextTypes %}<input type="hidden" name="types[]" value="{{ nextType }}">{% endfor %}
-                    <button class="community-filter" id="community-filter-{{ type }}" type="submit" aria-pressed="{{ selected ? 'true' : 'false' }}">
+                    <button class="community-filter" id="community-filter-{{ type }}" type="submit" value="{{ type }}" aria-pressed="{{ selected ? 'true' : 'false' }}">
                         {% include 'community/_icon.html.twig' with {icon: type} only %} {{ label }}
                     </button>
                 </form>

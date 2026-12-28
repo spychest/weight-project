@@ -47,6 +47,67 @@
     }
     const status = profile.querySelector('[data-community-profile-status]');
     let loading = false;
+    const filters = profile.querySelector('[data-community-filters]');
+    filters?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (loading) {
+            return;
+        }
+
+        const form = event.target;
+        const parameters = new URLSearchParams(new FormData(form));
+        const types = parameters.getAll('types[]');
+        const url = new URL(form.action);
+        url.search = parameters.toString();
+        const fragmentUrl = new URL(url);
+        fragmentUrl.searchParams.set('fragment', '1');
+        loading = true;
+        publications.setAttribute('aria-busy', 'true');
+        status.textContent = 'Chargement des publications…';
+
+        try {
+            const response = await fetch(fragmentUrl, {cache: 'no-store'});
+            if (response.status === 404 || response.status === 403 || response.redirected) {
+                window.location.assign(url);
+                return;
+            }
+            if (!response.ok) {
+                throw new Error();
+            }
+            const fragment = document.createElement('template');
+            fragment.innerHTML = await response.text();
+            prepareAvatars(fragment.content);
+            publications.replaceChildren(fragment.content);
+            filters.querySelectorAll('form').forEach((filterForm) => {
+                const button = filterForm.querySelector('button');
+                const selected = types.includes(button.value);
+                button.setAttribute('aria-pressed', String(selected));
+                filterForm.querySelectorAll('input[name="types[]"]').forEach((input) => input.remove());
+                const nextTypes = selected ? types.filter((type) => type !== button.value) : [...types, button.value];
+                nextTypes.forEach((type) => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'types[]';
+                    input.value = type;
+                    filterForm.append(input);
+                });
+            });
+            const refresh = profile.querySelector('[data-community-refresh]');
+            const refreshUrl = new URL(refresh.href);
+            refreshUrl.searchParams.set('selection', types.join(','));
+            refresh.href = refreshUrl;
+            window.history.replaceState(null, '', url);
+            status.textContent = 'Filtres appliqués.';
+        } catch {
+            status.textContent = navigator.onLine
+                ? 'Chargement impossible. Utilise le même filtre pour réessayer.'
+                : 'La communauté est indisponible hors ligne. Reconnecte-toi pour réessayer.';
+        } finally {
+            loading = false;
+            publications.removeAttribute('aria-busy');
+        }
+    });
+
     profile.addEventListener('click', async (event) => {
         const link = event.target.closest('[data-community-load-more], [data-community-refresh]');
         if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
